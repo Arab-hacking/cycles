@@ -222,6 +222,7 @@ impl<T: Dual2Arithmetic> Dual2<T> {
     }
 }
 
+/// Arithmetic operations required by [`Dual2`] value types.
 pub trait Dual2Arithmetic: Copy {
     /// Return the additive identity.
     #[must_use]
