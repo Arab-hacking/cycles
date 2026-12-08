@@ -292,27 +292,18 @@ impl AdaptiveSampler {
     /// Whether pixel `(x, y)` has reached its sample cap.
     #[must_use]
     pub fn is_done(&self, x: u32, y: u32) -> bool {
-        let idx = match self.index(x, y) {
-            Some(i) => i,
-            None => return true,
+        let Some(idx) = self.index(x, y) else {
+            return true;
         };
         self.even_count[idx] + self.odd_count[idx] >= self.max_samples
     }
 
     /// Clear all adaptive state for a new frame.
     pub fn clear(&mut self) {
-        for v in &mut self.even_sum {
-            *v = Vec3A::ZERO;
-        }
-        for v in &mut self.odd_sum {
-            *v = Vec3A::ZERO;
-        }
-        for c in &mut self.even_count {
-            *c = 0;
-        }
-        for c in &mut self.odd_count {
-            *c = 0;
-        }
+        self.even_sum.fill(Vec3A::ZERO);
+        self.odd_sum.fill(Vec3A::ZERO);
+        self.even_count.fill(0);
+        self.odd_count.fill(0);
     }
 }
 
@@ -389,7 +380,6 @@ impl OidnDenoiser {
             return false;
         }
         // Real FFI: `oidnCommitFilter`, `oidnExecuteFilter`.
-        let _ = _film;
         false
     }
 }
