@@ -1047,7 +1047,6 @@ mod tests {
         // PushConst without following const slot.
         let mut program = SvmProgram::new();
         program.emit(SvmInstruction::push_const(), None);
-        program.emit(SvmInstruction::op(SvmOpcode::Return), None);
 
         let sockets = SocketPool::new();
         let mut pool = ClosurePool::new();
