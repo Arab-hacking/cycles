@@ -41,8 +41,8 @@ use alloc::vec::Vec;
 
 use cycles_bvh::AccelStructure;
 use cycles_core::{
-    Hit, KernelCamera, KernelGlobals, Ray, RayVisibility, ShaderData,
-    intersection_t_offset, offset_ray,
+    intersection_t_offset, offset_ray, Hit, KernelCamera, KernelGlobals, Ray, RayVisibility,
+    ShaderData,
 };
 use cycles_math::Vec3A;
 use cycles_svm::{Closure, ClosurePool, ClosureType, SvmProgram, SvmVm};
@@ -343,7 +343,9 @@ impl IntegratorStage for IntersectClosest {
     fn run(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
         let mut active = 0;
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else { continue };
+            let Some(mut f) = buffer.get_mut(i) else {
+                continue;
+            };
             if !*f.active {
                 continue;
             }
@@ -385,7 +387,9 @@ impl IntegratorStage for ShadeSurface {
         let mut active = 0;
         let mut vm = SvmVm::new();
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else { continue };
+            let Some(mut f) = buffer.get_mut(i) else {
+                continue;
+            };
             if !*f.active {
                 continue;
             }
@@ -468,7 +472,9 @@ impl IntegratorStage for IntersectShadow {
     fn run(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
         let mut active = 0;
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else { continue };
+            let Some(mut f) = buffer.get_mut(i) else {
+                continue;
+            };
             if !*f.active {
                 continue;
             }
@@ -627,9 +633,18 @@ mod tests {
     #[test]
     fn path_state_buffer_compact_removes_inactive() {
         let mut buf = PathStateBuffer::new(4);
-        buf.push(PathState { active: true, ..PathState::default() });
-        buf.push(PathState { active: false, ..PathState::default() });
-        buf.push(PathState { active: true, ..PathState::default() });
+        buf.push(PathState {
+            active: true,
+            ..PathState::default()
+        });
+        buf.push(PathState {
+            active: false,
+            ..PathState::default()
+        });
+        buf.push(PathState {
+            active: true,
+            ..PathState::default()
+        });
         buf.compact();
         assert_eq!(buf.len(), 2);
         assert!(buf.get(0).unwrap().active);
@@ -638,7 +653,9 @@ mod tests {
 
     #[test]
     fn path_ray_flag_contains() {
-        let f = PathRayFlag { bits: PathRayFlag::REFLECT.bits | PathRayFlag::SINGULAR.bits };
+        let f = PathRayFlag {
+            bits: PathRayFlag::REFLECT.bits | PathRayFlag::SINGULAR.bits,
+        };
         assert!(f.contains(PathRayFlag::REFLECT));
         assert!(!f.contains(PathRayFlag::EMISSION));
     }

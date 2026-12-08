@@ -71,11 +71,7 @@ impl OrthonormalBasis {
     /// `local = (dot(w, u), dot(w, v), dot(w, n))`.
     #[inline(always)]
     pub fn world_to_local(&self, world: Vec3A) -> Vec3A {
-        Vec3A::new(
-            world.dot(self.u),
-            world.dot(self.v),
-            world.dot(self.n),
-        )
+        Vec3A::new(world.dot(self.u), world.dot(self.v), world.dot(self.n))
     }
 }
 
@@ -105,7 +101,11 @@ pub fn make_orthonormals(n: Vec3A) -> (Vec3A, Vec3A) {
         // Fallback for n near (±1, ±1, ±1): use (-1, 1, 1) × n.
         let fallback = Vec3A::new(-1.0, 1.0, 1.0).cross(n);
         let len = fallback.length();
-        if len > 1e-12 { fallback / len } else { Vec3A::X }
+        if len > 1e-12 {
+            fallback / len
+        } else {
+            Vec3A::X
+        }
     };
     let v = n.cross(a);
     (a, v)
@@ -128,17 +128,27 @@ mod tests {
         ] {
             let basis = OrthonormalBasis::from_normal(n);
             // n is unit.
-            assert!((basis.n.length() - 1.0).abs() < 1e-5, "n not unit: {:?}", basis.n);
+            assert!(
+                (basis.n.length() - 1.0).abs() < 1e-5,
+                "n not unit: {:?}",
+                basis.n
+            );
             // u ⟂ n, |u| == 1.
             assert!(basis.u.dot(basis.n).abs() < 1e-5, "u not ⟂ n");
             assert!((basis.u.length() - 1.0).abs() < 1e-5, "u not unit");
             // v = cross(n, u), |v| == 1, v ⟂ n, v ⟂ u.
-            assert!((basis.v - basis.n.cross(basis.u)).length() < 1e-5, "v != cross(n,u)");
+            assert!(
+                (basis.v - basis.n.cross(basis.u)).length() < 1e-5,
+                "v != cross(n,u)"
+            );
             assert!(basis.v.dot(basis.n).abs() < 1e-5, "v not ⟂ n");
             assert!(basis.v.dot(basis.u).abs() < 1e-5, "v not ⟂ u");
             assert!((basis.v.length() - 1.0).abs() < 1e-5, "v not unit");
             // Right-handed: cross(u, v) == n.
-            assert!((basis.u.cross(basis.v) - basis.n).length() < 1e-5, "not right-handed");
+            assert!(
+                (basis.u.cross(basis.v) - basis.n).length() < 1e-5,
+                "not right-handed"
+            );
         }
     }
 
@@ -149,7 +159,12 @@ mod tests {
         let world = Vec3A::new(0.3, -0.7, 0.4).normalize();
         let local = basis.world_to_local(world);
         let back = basis.local_to_world(local);
-        assert!((back - world).length() < 1e-5, "roundtrip failed: {:?} vs {:?}", back, world);
+        assert!(
+            (back - world).length() < 1e-5,
+            "roundtrip failed: {:?} vs {:?}",
+            back,
+            world
+        );
     }
 
     #[test]

@@ -56,7 +56,12 @@ pub struct Tile {
 
 impl Tile {
     pub const fn new(x: u32, y: u32, width: u32, height: u32) -> Self {
-        Self { x, y, width, height }
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     pub fn area(&self) -> u32 {
@@ -95,7 +100,12 @@ impl TileGrid {
             }
             y += tile_size;
         }
-        Self { tiles, tile_size, image_w, image_h }
+        Self {
+            tiles,
+            tile_size,
+            image_w,
+            image_h,
+        }
     }
 
     pub fn tile_count(&self) -> usize {
@@ -448,10 +458,12 @@ mod tests {
     #[test]
     fn render_device_begin_commit_pass() {
         let mut dev = RenderDevice::new(4, 4, 64, false);
-        dev.film.add_sample(0, 0, Vec3A::ONE, Vec3A::ZERO, Vec3A::ZERO, 0.0);
+        dev.film
+            .add_sample(0, 0, Vec3A::ONE, Vec3A::ZERO, Vec3A::ZERO, 0.0);
         dev.begin_pass();
         assert_eq!(dev.film.pixels[0].sample_count, 0);
-        dev.film.add_sample(0, 0, Vec3A::ONE, Vec3A::ZERO, Vec3A::ZERO, 0.0);
+        dev.film
+            .add_sample(0, 0, Vec3A::ONE, Vec3A::ZERO, Vec3A::ZERO, 0.0);
         dev.commit_pass();
         let p = dev.film.pixel(0, 0).unwrap();
         assert_eq!(p.sample_count, 1);

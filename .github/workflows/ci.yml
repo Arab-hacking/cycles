@@ -52,17 +52,20 @@ jobs:
               if match is None:
                   continue
               path = match.group(2)
-              message = "rustfmt requested changes:\n" + file_diff.strip()
-              message = (
-                  message.replace("%", "%25")
-                  .replace("\r", "%0D")
-                  .replace("\n", "%0A")
-                  .replace(":", "%3A")
-                  .replace(",", "%2C")
-              )
-              print(
-                  f"::error file=cycles-rs/{path},title=rustfmt requested changes::{message}"
-              )
+              hunks = re.split(r"(?=^@@ )", file_diff, flags=re.MULTILINE)
+              header = hunks[0].strip()
+              for hunk_index, hunk in enumerate(hunks[1:], start=1):
+                  message = "rustfmt requested changes:\n" + header + "\n" + hunk.strip()
+                  message = (
+                      message.replace("%", "%25")
+                      .replace("\r", "%0D")
+                      .replace("\n", "%0A")
+                      .replace(":", "%3A")
+                      .replace(",", "%2C")
+                  )
+                  print(
+                      f"::error file={path},title=rustfmt changes hunk {hunk_index}::{message}"
+                  )
           PY
           exit 1
         working-directory: cycles-rs

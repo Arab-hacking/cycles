@@ -258,7 +258,10 @@ impl SvmStack {
     pub const STACK_SIZE: usize = 256;
 
     pub const fn new() -> Self {
-        Self { data: [0.0; 256], sp: 0 }
+        Self {
+            data: [0.0; 256],
+            sp: 0,
+        }
     }
 
     /// Push a value onto the stack. Returns `false` on overflow.
@@ -391,7 +394,12 @@ pub struct ShaderSocket {
 
 impl ShaderSocket {
     pub const fn new(value: f32) -> Self {
-        Self { value, default_value: value, flags: 0, _pad: 0.0 }
+        Self {
+            value,
+            default_value: value,
+            flags: 0,
+            _pad: 0.0,
+        }
     }
 }
 
@@ -405,7 +413,10 @@ pub struct SocketPool {
 
 impl SocketPool {
     pub fn new() -> Self {
-        Self { sockets: [ShaderSocket::new(0.0); 64], len: 0 }
+        Self {
+            sockets: [ShaderSocket::new(0.0); 64],
+            len: 0,
+        }
     }
 
     #[inline(always)]
@@ -447,7 +458,10 @@ pub struct SvmProgram {
 
 impl SvmProgram {
     pub fn new() -> Self {
-        Self { bytecode: Vec::new(), socket_count: 0 }
+        Self {
+            bytecode: Vec::new(),
+            socket_count: 0,
+        }
     }
 
     /// Append an instruction; if it is `PushConst`, also append the raw
@@ -493,7 +507,9 @@ impl Default for SvmVm {
 
 impl SvmVm {
     pub fn new() -> Self {
-        Self { stack: SvmStack::new() }
+        Self {
+            stack: SvmStack::new(),
+        }
     }
 
     /// Execute `program` with the given socket pool, pushing closures into

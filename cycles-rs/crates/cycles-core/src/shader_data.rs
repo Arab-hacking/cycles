@@ -10,7 +10,7 @@
 //! `ShaderData` fits comfortably in L1 and can be copied between wavefront
 //! stages without pointer chasing.
 
-use crate::{CLOSURE_WEIGHT_CUTOFF, Hit, MAX_CLOSURES, Mat4, Quat, RayVisibility, Vec3A};
+use crate::{Hit, Mat4, Quat, RayVisibility, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
 
 use bytemuck::{Pod, Zeroable};
 
@@ -180,13 +180,7 @@ impl ShaderData {
     /// Fills `P`, `N`, `Ng`, `wi` from the hit and ray, initializes the
     /// closure pool, and resets the LCG state from the path's pixel hash.
     #[inline(always)]
-    pub fn setup_from_ray(
-        &mut self,
-        hit: &Hit,
-        hit_point: Vec3A,
-        ray_dir: Vec3A,
-        lcg_state: u32,
-    ) {
+    pub fn setup_from_ray(&mut self, hit: &Hit, hit_point: Vec3A, ray_dir: Vec3A, lcg_state: u32) {
         // `hit_point` = ray.at(hit.t), computed by the caller (Cycles splits
         // `triangle_intersect` — fills `t,u,v` — from `shader_setup_from_ray`,
         // which computes `P` from the ray).
@@ -300,7 +294,12 @@ mod tests {
             n_shade: Vec3A::new(0.0, 1.0, 0.0),
             _pad: [0.0; 2],
         };
-        sd.setup_from_ray(&hit, Vec3A::new(1.5, 0.6, 1.0), Vec3A::new(0.0, 0.0, -1.0), 12345);
+        sd.setup_from_ray(
+            &hit,
+            Vec3A::new(1.5, 0.6, 1.0),
+            Vec3A::new(0.0, 0.0, -1.0),
+            12345,
+        );
         assert!((sd.wi - Vec3A::new(0.0, 0.0, 1.0)).length() < f32::EPSILON);
         assert_eq!(sd.prim, 7);
         assert_eq!(sd.object, 3);

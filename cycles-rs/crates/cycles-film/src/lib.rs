@@ -272,9 +272,7 @@ pub fn blackman_harris_2d(dx: f32, dy: f32) -> f32 {
 ///
 /// Returns the filtered value and the sum of weights (for normalization).
 #[inline(always)]
-pub fn filter_pixel(
-    sample: impl Fn(f32, f32) -> Vec3A,
-) -> (Vec3A, f32) {
+pub fn filter_pixel(sample: impl Fn(f32, f32) -> Vec3A) -> (Vec3A, f32) {
     let mut sum = Vec3A::ZERO;
     let mut wsum = 0.0;
     // 3x3 tap, offsets in {-1, 0, 1}.
@@ -315,8 +313,22 @@ mod tests {
     #[test]
     fn film_compute_average_on_commit() {
         let mut film = Film::new(1, 1, false);
-        film.add_sample(0, 0, Vec3A::new(1.0, 2.0, 3.0), Vec3A::ZERO, Vec3A::ZERO, 0.0);
-        film.add_sample(0, 0, Vec3A::new(3.0, 2.0, 1.0), Vec3A::ZERO, Vec3A::ZERO, 0.0);
+        film.add_sample(
+            0,
+            0,
+            Vec3A::new(1.0, 2.0, 3.0),
+            Vec3A::ZERO,
+            Vec3A::ZERO,
+            0.0,
+        );
+        film.add_sample(
+            0,
+            0,
+            Vec3A::new(3.0, 2.0, 1.0),
+            Vec3A::ZERO,
+            Vec3A::ZERO,
+            0.0,
+        );
         film.commit();
         let p = film.pixel(0, 0).unwrap();
         assert!((p.combined - Vec3A::new(2.0, 2.0, 2.0)).length() < f32::EPSILON);

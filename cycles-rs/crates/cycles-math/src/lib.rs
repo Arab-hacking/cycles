@@ -45,7 +45,7 @@ pub mod dual;
 pub mod safe;
 
 #[doc(inline)]
-pub use basis::{OrthonormalBasis, make_orthonormals};
+pub use basis::{make_orthonormals, OrthonormalBasis};
 #[doc(inline)]
 pub use dual::{Dual1, Dual2};
 #[doc(inline)]

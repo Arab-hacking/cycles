@@ -225,22 +225,13 @@ mod tests {
 
     #[test]
     fn ray_invalid_when_tmin_ge_tmax() {
-        let ray = Ray::new(
-            Vec3A::ZERO,
-            Vec3A::X,
-            10.0,
-            5.0,
-            0.0,
-        );
+        let ray = Ray::new(Vec3A::ZERO, Vec3A::X, 10.0, 5.0, 0.0);
         assert!(!ray.is_valid());
     }
 
     #[test]
     fn ray_self_primitives_none_sentinel() {
-        assert_eq!(
-            RaySelfPrimitives::NONE.prim,
-            u32::MAX
-        );
+        assert_eq!(RaySelfPrimitives::NONE.prim, u32::MAX);
     }
 
     #[test]
@@ -249,11 +240,7 @@ mod tests {
         let dr = DifferentialRay::new(ray, Vec3A::new(0.1, 0.0, 0.0), Vec3A::ZERO);
         // |0.1 + 0 * t| = 0.1 for all t
         assert!((dr.compact_radius(5.0) - 0.1).abs() < f32::EPSILON);
-        let dr2 = DifferentialRay::new(
-            ray,
-            Vec3A::ZERO,
-            Vec3A::new(0.0, 0.2, 0.0),
-        );
+        let dr2 = DifferentialRay::new(ray, Vec3A::ZERO, Vec3A::new(0.0, 0.2, 0.0));
         // |0 + t * 0.2| = 0.2 * t
         assert!((dr2.compact_radius(3.0) - 0.6).abs() < f32::EPSILON);
     }
