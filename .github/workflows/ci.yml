@@ -30,7 +30,23 @@ jobs:
 
       - name: Check formatting (show diff on failure)
         run: |
-          cargo fmt --all
+          if ! cargo fmt --all > /tmp/cargo-fmt.log 2>&1; then
+            cat /tmp/cargo-fmt.log
+            python3 - <<'PY'
+            from pathlib import Path
+
+            message = "cargo fmt failed:\n" + Path("/tmp/cargo-fmt.log").read_text()
+            message = (
+                message.replace("%", "%25")
+                .replace("\r", "%0D")
+                .replace("\n", "%0A")
+                .replace(":", "%3A")
+                .replace(",", "%2C")
+            )
+            print(f"::error title=cargo fmt failed::{message}")
+            PY
+            exit 1
+          fi
           if git diff --quiet; then
             exit 0
           fi
