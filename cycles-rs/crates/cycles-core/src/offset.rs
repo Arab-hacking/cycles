@@ -51,6 +51,7 @@ const ORIGIN_BIAS: f32 = 1.0 / 32.0;
 ///
 /// The offset is applied to `ray.p` in place; `tmin` is nudged to the
 /// offset distance so self-intersections at `t ≈ 0` are skipped.
+#[allow(clippy::cast_precision_loss)] // The normal-scaled integer offsets are intentionally converted to f32.
 #[inline(always)]
 pub fn offset_ray(ray: &mut Ray, ng: Vec3A) {
     let p = ray.p;
@@ -117,6 +118,7 @@ pub fn offset_ray(ray: &mut Ray, ng: Vec3A) {
 ///
 /// # Safety
 /// None — pure bit manipulation on well-defined `f32` values.
+#[allow(clippy::float_cmp)] // Exact comparisons are required by IEEE nextafter semantics.
 #[inline(always)]
 fn nextafterf(x: f32, y: f32) -> f32 {
     if x == y {

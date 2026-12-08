@@ -115,8 +115,8 @@ mod tests {
     #[test]
     fn safe_acos_out_of_range_clamps() {
         // dot(N, Wi) can be 1.0000001 due to rounding; must not be NaN.
-        assert!((safe_acos(1.0000001) - 0.0).abs() < f32::EPSILON);
-        assert!((safe_acos(-1.0000001) - core::f32::consts::PI).abs() < f32::EPSILON);
+        assert!((safe_acos(1.000_000_1) - 0.0).abs() < f32::EPSILON);
+        assert!((safe_acos(-1.000_000_1) - core::f32::consts::PI).abs() < f32::EPSILON);
         assert!((safe_acos(0.0) - core::f32::consts::FRAC_PI_2).abs() < f32::EPSILON);
     }
 

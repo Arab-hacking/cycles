@@ -89,6 +89,6 @@ mod tests {
     #[test]
     fn flt_epsilon_matches_cycles() {
         // Cycles uses FLT_EPSILON == 1.19209290e-07f for float.
-        assert!((FLT_EPSILON - 1.19209290e-07_f32).abs() < 1e-10);
+        assert!((FLT_EPSILON - 1.192_092_9e-7_f32).abs() < 1e-10);
     }
 }

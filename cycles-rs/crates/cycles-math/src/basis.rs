@@ -166,9 +166,7 @@ mod tests {
         let back = basis.local_to_world(local);
         assert!(
             (back - world).length() < 1e-5,
-            "roundtrip failed: {:?} vs {:?}",
-            back,
-            world
+            "roundtrip failed: {back:?} vs {world:?}"
         );
     }
 
