@@ -11,6 +11,7 @@ use crate::{QbvhChild, QbvhNode, TriangleRef, BVH};
 use cycles_core::{PrimitiveRef, Vec3A, AABB};
 
 /// Build a QBVH from triangles and vertex positions.
+#[must_use]
 pub fn build<'a>(
     triangles: &[TriangleRef],
     vertices: &'a [Vec3A],
@@ -86,7 +87,6 @@ pub fn build<'a>(
         &mut nodes,
         &mut primitives,
         &prim_entries,
-        vertices,
         &scene_bounds,
         quant_min,
         quant_scale,
@@ -110,17 +110,20 @@ pub fn build<'a>(
 }
 
 /// Recursive SAH builder. Returns the node index of the created node.
-fn build_recursive<'a>(
+fn build_recursive(
     nodes: &mut Vec<QbvhNode>,
     primitives: &mut Vec<PrimitiveRef>,
     entries: &[(PrimitiveRef, AABB)],
-    vertices: &[Vec3A],
     bounds: &AABB,
     quant_min: Vec3A,
     quant_scale: Vec3A,
     max_prims_per_leaf: u32,
 ) -> u32 {
-    let node_idx = nodes.len() as u32;
+    let node_idx = u32::try_from(nodes.len()).expect("QBVH node count exceeds u32::MAX");
+    assert!(
+        node_idx < 0x8000_0000,
+        "QBVH node index exceeds 31-bit child encoding"
+    );
     nodes.push(QbvhNode::EMPTY); // placeholder, filled below
 
     if entries.len() <= max_prims_per_leaf as usize || entries.len() == 1 {
@@ -130,7 +133,12 @@ fn build_recursive<'a>(
             if i >= 4 {
                 break;
             }
-            let prim_idx = primitives.len() as u32;
+            let prim_idx = u32::try_from(primitives.len())
+                .expect("QBVH primitive count exceeds u32::MAX");
+            assert!(
+                prim_idx < 0x8000_0000,
+                "QBVH primitive index exceeds 31-bit leaf encoding"
+            );
             primitives.push(*prim);
             node.children[i] = QbvhChild::leaf(prim_idx);
         }
@@ -158,7 +166,7 @@ fn build_recursive<'a>(
 
     // Split into 4 roughly equal groups.
     let n = sorted.len();
-    let group_size = (n + 3) / 4;
+    let group_size = n.div_ceil(4);
     let mut groups: [Vec<(PrimitiveRef, AABB)>; 4] =
         [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     for (i, entry) in sorted.into_iter().enumerate() {
@@ -185,7 +193,12 @@ fn build_recursive<'a>(
 
         if group.len() == 1 {
             // Leaf child: single primitive.
-            let prim_idx = primitives.len() as u32;
+            let prim_idx = u32::try_from(primitives.len())
+                .expect("QBVH primitive count exceeds u32::MAX");
+            assert!(
+                prim_idx < 0x8000_0000,
+                "QBVH primitive index exceeds 31-bit leaf encoding"
+            );
             primitives.push(group[0].0);
             node.children[i].index = 0x8000_0000 | prim_idx;
         } else {
@@ -194,7 +207,6 @@ fn build_recursive<'a>(
                 nodes,
                 primitives,
                 group,
-                vertices,
                 &group_bounds,
                 quant_min,
                 quant_scale,
@@ -208,12 +220,25 @@ fn build_recursive<'a>(
     node_idx
 }
 
+/// Midpoint of two finite values, without overflowing for same-sign bounds.
+///
+/// The split formula keeps the crate compatible with Rust 1.75, before
+/// `f32::midpoint` was stabilized.
+#[allow(clippy::manual_midpoint)]
+fn midpoint(a: f32, b: f32) -> f32 {
+    if a.is_sign_positive() == b.is_sign_positive() {
+        a + (b - a) * 0.5
+    } else {
+        (a + b) * 0.5
+    }
+}
+
 /// Centroid of an AABB along a given axis.
 fn centroid_axis(aabb: &AABB, axis: usize) -> f32 {
     match axis {
-        0 => (aabb.min.x + aabb.max.x) * 0.5,
-        1 => (aabb.min.y + aabb.max.y) * 0.5,
-        _ => (aabb.min.z + aabb.max.z) * 0.5,
+        0 => midpoint(aabb.min.x, aabb.max.x),
+        1 => midpoint(aabb.min.y, aabb.max.y),
+        _ => midpoint(aabb.min.z, aabb.max.z),
     }
 }
 

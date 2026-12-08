@@ -5,8 +5,8 @@
 //! Implements a 4-wide QBVH with 64-byte cache-line-aligned nodes, SIMD
 //! ray traversal (`std::simd::f32x4`), SAH-based top-down building, and
 //! Woop watertight triangle intersection. The `AccelStructure` trait
-//! abstracts over software QBVH and future hardware backends (Embree,
-//! OptiX, Vulkan RT).
+//! abstracts over software QBVH and future hardware backends (`Embree`,
+//! `OptiX`, `Vulkan RT`).
 //!
 //! ## Mapping to C++
 //! | Cycles C++ | cycles-bvh Rust |
