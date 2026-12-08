@@ -39,7 +39,7 @@
 extern crate cycles_math;
 
 pub use cycles_math::{
-    FLT_EPSILON, Mat4, Quat, SPECTRUM_CHANNELS, Vec2, Vec3A, Vec4, Spectrum,
+    FLT_EPSILON, Mat4, Quat, SPECTRUM_CHANNELS, Spectrum, Vec2, Vec3A, Vec4,
     basis, dual, safe,
 };
 

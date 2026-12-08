@@ -10,7 +10,7 @@
 /// `ShaderData` fits comfortably in L1 and can be copied between wavefront
 /// stages without pointer chasing.
 
-use crate::{CLOSURE_WEIGHT_CUTOFF, Hit, Mat4, MAX_CLOSURES, Quat, RayVisibility, Vec3A};
+use crate::{CLOSURE_WEIGHT_CUTOFF, Hit, MAX_CLOSURES, Mat4, Quat, RayVisibility, Vec3A};
 use bytemuck::{Pod, Zeroable};
 
 /// A single BSDF/emission/volume closure accumulated during SVM execution.
