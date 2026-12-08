@@ -2,13 +2,13 @@
 //!
 //! Wavefront path-tracing integrator for [`cycles-rs`] (Stage 4).
 //!
-//! Implements the Cycles X wavefront architecture: the render is split
-//! into independent stages that operate on SoA path-state buffers.
-//! Each stage is a pure function over `&mut PathState` SoA arrays plus a
+//! Implements the `Cycles X` wavefront architecture: the render is split
+//! into independent stages that operate on `SoA` path-state buffers.
+//! Each stage is a pure function over `&mut PathState` `SoA` arrays plus a
 //! shared `&KernelGlobals` / `&dyn AccelStructure` context.
 //!
 //! Stages:
-//! 1. `init_from_camera` — generate primary rays (thin-lens DoF, motion blur).
+//! 1. `init_from_camera` — generate primary rays (thin-lens `DoF`, motion blur).
 //! 2. `intersect_closest` — BVH traversal for closest hit.
 //! 3. `shade_surface` / `shade_background` — SVM execution, NEE, BSDF sampling.
 //! 4. `intersect_shadow` — shadow-ray visibility (transparent shadows).
@@ -17,14 +17,14 @@
 //! ## Mapping to C++
 //! | Cycles C++ | cycles-integrator Rust |
 //! |------------|------------------------|
-//! | `src/kernel/integrator/path_state.h` | `PathState` SoA buffers + `PathRayFlag` |
+//! | `src/kernel/integrator/path_state.h` | `PathState` `SoA` buffers + `PathRayFlag` |
 //! | `path_state_init / next` | `IntegratorStage` trait + stage pipeline |
 //! | Wavefront kernels (`branched_path`, `path`) | `WavefrontIntegrator` stage loop |
 //! | Sobol + Owen / PMJ02 sampler | `SobolSampler` (Stage 4 skeleton) |
 //! | `ccl_global KernelGlobals *kg` | `&cycles_core::KernelGlobals<'_>` |
 //!
 //! ## `unsafe`
-//! None in public code. SIMD SoA buffers use safe slice ops.
+//! None in public code. `SIMD` `SoA` buffers use safe slice ops.
 
 #![no_std]
 #![deny(missing_docs)]
@@ -67,6 +67,7 @@ impl PathRayFlag {
     pub const TERMINATE: Self = Self {
         bits: (1 << 10) | (1 << 11) | (1 << 12) | (1 << 13),
     };
+    #[must_use]
     pub const fn contains(self, other: Self) -> bool {
         self.bits & other.bits != 0
     }
@@ -343,7 +344,7 @@ impl IntegratorStage for IntersectClosest {
     fn run(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
         let mut active = 0;
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else {
+            let Some(f) = buffer.get_mut(i) else {
                 continue;
             };
             if !*f.active {
@@ -383,11 +384,11 @@ impl IntegratorStage for ShadeSurface {
         "shade_surface"
     }
 
-    fn run(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
+    fn run(&mut self, buffer: &mut PathStateBuffer, _ctx: &StageContext<'_>) -> usize {
         let mut active = 0;
         let mut vm = SvmVm::new();
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else {
+            let Some(f) = buffer.get_mut(i) else {
                 continue;
             };
             if !*f.active {
@@ -466,7 +467,7 @@ impl IntegratorStage for IntersectShadow {
     fn run(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
         let mut active = 0;
         for i in 0..buffer.len() {
-            let Some(mut f) = buffer.get_mut(i) else {
+            let Some(f) = buffer.get_mut(i) else {
                 continue;
             };
             if !*f.active {
