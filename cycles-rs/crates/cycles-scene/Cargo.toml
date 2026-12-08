@@ -1,7 +1,7 @@
 # cycles-scene — host-side scene graph -> compiled device buffers (Stage 2+).
 #
 # Mesh, shader, light, camera scene objects compiled into flat SoA arrays
-/// consumed by `KernelGlobals`.
+# consumed by `KernelGlobals`.
 
 [package]
 name = "cycles-scene"
