@@ -24,21 +24,34 @@ use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A, MAX_CLOSURES};
 /// addressing.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
-pub struct MeshId(pub u32);
+pub struct MeshId(
+    /// Mesh index.
+    pub u32,
+);
 
+/// Typed handle to a shader in the scene's flat arrays.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
-pub struct ShaderId(pub u32);
+pub struct ShaderId(
+    /// Shader index.
+    pub u32,
+);
 
+/// Typed handle to a light in the scene's flat arrays.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
-pub struct LightId(pub u32);
+pub struct LightId(
+    /// Light index.
+    pub u32,
+);
 
 /// A single flattened triangle: three vertex indices into `vertex_positions`.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct Triangle {
+    /// Indices of the triangle's three vertices.
     pub v: [u32; 3],
+    /// Material index used to shade the triangle.
     pub material_index: u32,
 }
 
@@ -62,6 +75,7 @@ pub struct BvhNode {
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Vertex {
+    /// Vertex position in world space.
     pub p: Vec3A,
 }
 
@@ -69,12 +83,15 @@ pub struct Vertex {
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Light {
+    /// Light position in world space.
     pub position: Vec3A,
     /// Color (radiance) in linear RGB.
     pub color: Vec3A,
     /// Power (watts) — for area lights `color * power` gives radiance.
     pub power: f32,
-    pub radius: f32, // for area / spot lights
+    /// Radius for area and spot lights.
+    pub radius: f32,
+    /// Padding to preserve the 16-byte layout.
     pub padding: [f32; 2],
 }
 
@@ -82,8 +99,11 @@ pub struct Light {
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Emission {
+    /// Emission color in linear RGB.
     pub color: Vec3A,
+    /// Emission strength multiplier.
     pub strength: f32,
+    /// Padding to preserve the 16-byte layout.
     pub padding: [f32; 3],
 }
 
@@ -97,6 +117,7 @@ pub struct KernelCamera {
     pub proj_matrix: Mat4,
     /// Camera position (world space).
     pub position: Vec3A,
+    /// Padding to preserve the 16-byte layout.
     pub padding: f32,
 }
 
@@ -241,12 +262,14 @@ impl KernelGlobals<'_> {
         self.triangles.get(index as usize)
     }
 
+    /// Fetch a vertex by index.
     #[must_use]
     #[inline(always)]
     pub fn vertex(&self, index: u32) -> Option<&Vertex> {
         self.vertices.get(index as usize)
     }
 
+    /// Fetch a light by typed index.
     #[must_use]
     #[inline(always)]
     pub fn light(&self, index: LightId) -> Option<&Light> {

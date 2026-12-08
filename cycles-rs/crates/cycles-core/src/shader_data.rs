@@ -36,6 +36,7 @@ pub struct ShaderClosure {
 }
 
 impl ShaderClosure {
+    /// Create a closure with no contribution.
     #[must_use]
     pub const fn none() -> Self {
         Self {

@@ -14,16 +14,20 @@ use bytemuck::Zeroable;
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct AABB {
+    /// Minimum corner of the box.
     pub min: Vec3A,
+    /// Maximum corner of the box.
     pub max: Vec3A,
 }
 
 impl AABB {
+    /// Empty sentinel with inverted bounds.
     pub const EMPTY: Self = Self {
         min: Vec3A::new(f32::MAX, f32::MAX, f32::MAX),
         max: Vec3A::new(f32::MIN, f32::MIN, f32::MIN),
     };
 
+    /// Construct a box from its inclusive minimum and maximum corners.
     #[must_use]
     pub fn new(min: Vec3A, max: Vec3A) -> Self {
         Self { min, max }

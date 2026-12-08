@@ -20,11 +20,17 @@ use bytemuck::{Pod, Zeroable};
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct QbvhChild {
+    /// Quantized minimum x bound.
     pub min_x: u16,
+    /// Quantized minimum y bound.
     pub min_y: u16,
+    /// Quantized minimum z bound.
     pub min_z: u16,
+    /// Quantized maximum x bound.
     pub max_x: u16,
+    /// Quantized maximum y bound.
     pub max_y: u16,
+    /// Quantized maximum z bound.
     pub max_z: u16,
     /// Child reference. Bit 31 set → primitive index (into `BVH.primitives`),
     /// clear → node index (into `BVH.nodes`). `u32::MAX` → empty child.
@@ -37,6 +43,7 @@ const _: () = assert!(core::mem::size_of::<QbvhChild>() == 16);
 #[repr(C, align(64))]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct QbvhNode {
+    /// Four child bounds and references.
     pub children: [QbvhChild; 4],
 }
 
@@ -47,7 +54,9 @@ const _: () = assert!(core::mem::align_of::<QbvhNode>() == 64);
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct PrimitiveRef {
+    /// Object containing the primitive.
     pub object_id: u32,
+    /// Primitive index within the object.
     pub prim_id: u32,
 }
 
