@@ -114,7 +114,7 @@ impl Dual1Arithmetic for Vec3A {
 
 // ---- Dual1 arithmetic: (u+v)' = u' + v', (u*v)' = u'v + uv', etc. ----
 
-impl<T: Dual1Arithmetic> std::ops::Add for Dual1<T> {
+impl<T: Dual1Arithmetic> core::ops::Add for Dual1<T> {
     type Output = Self;
     #[inline(always)]
     fn add(self, rhs: Self) -> Self {
@@ -125,7 +125,7 @@ impl<T: Dual1Arithmetic> std::ops::Add for Dual1<T> {
     }
 }
 
-impl<T: Dual1Arithmetic> std::ops::Sub for Dual1<T> {
+impl<T: Dual1Arithmetic> core::ops::Sub for Dual1<T> {
     type Output = Self;
     #[inline(always)]
     fn sub(self, rhs: Self) -> Self {
@@ -136,7 +136,7 @@ impl<T: Dual1Arithmetic> std::ops::Sub for Dual1<T> {
     }
 }
 
-impl<T: Dual1Arithmetic> std::ops::Mul for Dual1<T> {
+impl<T: Dual1Arithmetic> core::ops::Mul for Dual1<T> {
     type Output = Self;
     #[inline(always)]
     fn mul(self, rhs: Self) -> Self {
@@ -148,7 +148,7 @@ impl<T: Dual1Arithmetic> std::ops::Mul for Dual1<T> {
     }
 }
 
-impl<T: Dual1Arithmetic> std::ops::Div for Dual1<T> {
+impl<T: Dual1Arithmetic> core::ops::Div for Dual1<T> {
     type Output = Self;
     #[inline(always)]
     fn div(self, rhs: Self) -> Self {
@@ -266,7 +266,7 @@ impl Dual2Arithmetic for Vec3A {
     }
 }
 
-impl<T: Dual2Arithmetic> std::ops::Add for Dual2<T> {
+impl<T: Dual2Arithmetic> core::ops::Add for Dual2<T> {
     type Output = Self;
     #[inline(always)]
     fn add(self, rhs: Self) -> Self {
@@ -278,7 +278,7 @@ impl<T: Dual2Arithmetic> std::ops::Add for Dual2<T> {
     }
 }
 
-impl<T: Dual2Arithmetic> std::ops::Sub for Dual2<T> {
+impl<T: Dual2Arithmetic> core::ops::Sub for Dual2<T> {
     type Output = Self;
     #[inline(always)]
     fn sub(self, rhs: Self) -> Self {
@@ -290,7 +290,7 @@ impl<T: Dual2Arithmetic> std::ops::Sub for Dual2<T> {
     }
 }
 
-impl<T: Dual2Arithmetic> std::ops::Mul for Dual2<T> {
+impl<T: Dual2Arithmetic> core::ops::Mul for Dual2<T> {
     type Output = Self;
     #[inline(always)]
     fn mul(self, rhs: Self) -> Self {
@@ -303,7 +303,7 @@ impl<T: Dual2Arithmetic> std::ops::Mul for Dual2<T> {
     }
 }
 
-impl<T: Dual2Arithmetic> std::ops::Div for Dual2<T> {
+impl<T: Dual2Arithmetic> core::ops::Div for Dual2<T> {
     type Output = Self;
     #[inline(always)]
     fn div(self, rhs: Self) -> Self {
