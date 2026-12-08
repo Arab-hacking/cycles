@@ -23,8 +23,12 @@ pub struct TraversalStats {
 /// Intersect a ray with the BVH, returning the closest hit.
 #[must_use]
 pub fn intersect(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
+    if bvh.nodes.is_empty() {
+        return None;
+    }
+
     let mut stack: [u32; 64] = [0; 64];
-    let mut stack_ptr = 0usize;
+    let mut stack_ptr = 1usize;
     stack[0] = 0; // root node index
 
     let mut closest_t = ray.tmax;
@@ -55,7 +59,7 @@ pub fn intersect(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
                     if prim_idx >= bvh.primitives.len() {
                         continue;
                     }
-                    let prim_ref = &bvh.primitives[prim_idx];
+                    let prim_ref = bvh.primitives[prim_idx];
                     let tri_idx = find_triangle_index(bvh, prim_ref);
                     if let Some(tri) = tri_idx {
                         if let Some(hit) =
@@ -68,12 +72,10 @@ pub fn intersect(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
                         }
                     }
                     stats.leaf_primitives_tested += 1;
-                } else {
+                } else if stack_ptr < stack.len() {
                     // Push internal child onto the stack.
-                    if stack_ptr < stack.len() {
-                        stack[stack_ptr] = child.node_index();
-                        stack_ptr += 1;
-                    }
+                    stack[stack_ptr] = child.node_index();
+                    stack_ptr += 1;
                 }
             }
         }
@@ -86,8 +88,12 @@ pub fn intersect(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
 /// Shadow-ray query: return true if any hit exists before `ray.tmax`.
 #[must_use]
 pub fn intersect_any(bvh: &BVH<'_>, ray: &Ray) -> bool {
+    if bvh.nodes.is_empty() {
+        return false;
+    }
+
     let mut stack: [u32; 64] = [0; 64];
-    let mut stack_ptr = 0usize;
+    let mut stack_ptr = 1usize;
     stack[0] = 0;
 
     while stack_ptr > 0 {
@@ -112,17 +118,15 @@ pub fn intersect_any(bvh: &BVH<'_>, ray: &Ray) -> bool {
                     if prim_idx >= bvh.primitives.len() {
                         continue;
                     }
-                    let prim_ref = &bvh.primitives[prim_idx];
+                    let prim_ref = bvh.primitives[prim_idx];
                     if let Some(tri_idx) = find_triangle_index(bvh, prim_ref) {
                         if shadow_triangle_hit(bvh, ray, tri_idx, tmin, ray.tmax) {
                             return true;
                         }
                     }
-                } else {
-                    if stack_ptr < stack.len() {
-                        stack[stack_ptr] = child.node_index();
-                        stack_ptr += 1;
-                    }
+                } else if stack_ptr < stack.len() {
+                    stack[stack_ptr] = child.node_index();
+                    stack_ptr += 1;
                 }
             }
         }
@@ -144,7 +148,7 @@ pub fn intersect_simd(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
 }
 
 /// Find the triangle index for a primitive reference.
-fn find_triangle_index(bvh: &BVH<'_>, prim_ref: &PrimitiveRef) -> Option<usize> {
+fn find_triangle_index(bvh: &BVH<'_>, prim_ref: PrimitiveRef) -> Option<usize> {
     bvh.triangles
         .iter()
         .position(|t| t.object_id == prim_ref.object_id && t.prim_id == prim_ref.prim_id)
@@ -155,7 +159,7 @@ fn intersect_triangle(
     bvh: &BVH<'_>,
     ray: &Ray,
     tri_idx: usize,
-    prim_ref: &PrimitiveRef,
+    prim_ref: PrimitiveRef,
     tmin: f32,
     closest_t: f32,
 ) -> Option<Hit> {
@@ -176,18 +180,17 @@ fn intersect_triangle(
 
     let normal = (v1 - v0).cross(v2 - v0).normalize();
 
-    Some(Hit {
-        t,
-        u,
-        v,
-        prim: prim_ref.prim_id,
-        object: prim_ref.object_id,
-        type_: cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE,
-        visibility: RayVisibility::CAMERA,
-        n_geom: normal,
-        n_shade: normal,
-        _pad: [0.0; 2],
-    })
+    let mut hit = Hit::NONE;
+    hit.t = t;
+    hit.u = u;
+    hit.v = v;
+    hit.prim = prim_ref.prim_id;
+    hit.object = prim_ref.object_id;
+    hit.type_ = cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE;
+    hit.visibility = RayVisibility::CAMERA;
+    hit.n_geom = normal;
+    hit.n_shade = normal;
+    Some(hit)
 }
 
 /// Shadow-ray triangle hit (any hit, no hit record needed).
@@ -227,6 +230,20 @@ mod tests {
             object_id: 999,
             prim_id: 999,
         };
-        assert!(find_triangle_index(&bvh, &prim).is_none());
+        assert!(find_triangle_index(&bvh, prim).is_none());
+    }
+
+    #[test]
+    fn empty_bvh_returns_no_hits() {
+        let bvh = BVH::build(&[], &[], 4);
+        let ray = Ray::new(
+            cycles_core::Vec3A::ZERO,
+            cycles_core::Vec3A::Z,
+            0.0,
+            f32::MAX,
+            0.0,
+        );
+        assert!(intersect(&bvh, &ray).is_none());
+        assert!(!intersect_any(&bvh, &ray));
     }
 }

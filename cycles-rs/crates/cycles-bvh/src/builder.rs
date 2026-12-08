@@ -126,10 +126,10 @@ fn build_recursive(
     );
     nodes.push(QbvhNode::EMPTY); // placeholder, filled below
 
-    if entries.len() <= max_prims_per_leaf as usize || entries.len() == 1 {
+    if entries.len() <= max_prims_per_leaf.min(4) as usize || entries.len() == 1 {
         // Leaf: store up to 4 primitive refs as children.
         let mut node = QbvhNode::EMPTY;
-        for (i, (prim, _)) in entries.iter().enumerate() {
+        for (i, (prim, prim_bounds)) in entries.iter().enumerate() {
             if i >= 4 {
                 break;
             }
@@ -141,6 +141,13 @@ fn build_recursive(
             );
             primitives.push(*prim);
             node.children[i] = QbvhChild::leaf(prim_idx);
+            let quantized = quantize_aabb(prim_bounds, quant_min, quant_scale);
+            node.children[i].min_x = quantized.0;
+            node.children[i].min_y = quantized.1;
+            node.children[i].min_z = quantized.2;
+            node.children[i].max_x = quantized.3;
+            node.children[i].max_y = quantized.4;
+            node.children[i].max_z = quantized.5;
         }
         nodes[node_idx as usize] = node;
         return node_idx;
@@ -243,6 +250,7 @@ fn centroid_axis(aabb: &AABB, axis: usize) -> f32 {
 }
 
 /// Quantize an AABB to 6 × u16 using scene quantisation parameters.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn quantize_aabb(
     aabb: &AABB,
     quant_min: Vec3A,
@@ -250,6 +258,7 @@ fn quantize_aabb(
 ) -> (u16, u16, u16, u16, u16, u16) {
     let to_u16 = |v: f32, mn: f32, sc: f32| -> u16 {
         let t = ((v - mn) / sc).clamp(0.0, 1.0) * 65535.0;
+        // The clamp bounds finite values to the full u16 range.
         t as u16
     };
     (

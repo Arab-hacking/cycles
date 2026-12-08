@@ -304,12 +304,18 @@ impl Closure {
 /// (x, y, z). The stack is intentionally fixed-size so the VM never
 /// allocates on the heap while shading a path vertex.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Default)]
+#[derive(Copy, Clone, Debug)]
 pub struct SvmStack {
     /// Storage — 256 f32 slots = 1 KiB, fits in L1.
     pub data: [f32; 256],
     /// Stack pointer (number of valid slots).
     pub sp: usize,
+}
+
+impl Default for SvmStack {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SvmStack {
@@ -391,12 +397,18 @@ impl SvmStack {
 /// Mirrors Cycles' `closure[MAX_CLOSURE]` in `ShaderData`. The pool is
 /// fixed-size so the SVM never allocates on the heap while shading.
 #[repr(C)]
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ClosurePool {
     /// Fixed-capacity closure storage.
     pub entries: [Closure; MAX_CLOSURES],
     /// Number of valid entries in `entries`.
     pub len: u32,
+}
+
+impl Default for ClosurePool {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ClosurePool {
@@ -481,12 +493,18 @@ impl ShaderSocket {
 
 /// Flat array of shader sockets, indexed by `SvmInstruction::socket` operand.
 #[repr(C)]
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct SocketPool {
     /// Fixed-size storage for shader sockets.
     pub sockets: [ShaderSocket; 64],
     /// Number of initialized sockets.
     pub len: u32,
+}
+
+impl Default for SocketPool {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SocketPool {
