@@ -245,11 +245,7 @@ pub fn ray_triangle_intersect(
     if t < tmin || t > tmax {
         return None;
     }
-    let rcp_uvw = if uvw.abs() < 1e-18 {
-        0.0
-    } else {
-        1.0 / uvw
-    };
+    let rcp_uvw = if uvw.abs() < 1e-18 { 0.0 } else { 1.0 / uvw };
     // Clamp to [0, 1] like Cycles' `min(U * rcp_uvw, 1)`.
     let u = (u * rcp_uvw).clamp(0.0, 1.0);
     let v = (v * rcp_uvw).clamp(0.0, 1.0);
