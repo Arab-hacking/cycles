@@ -11,7 +11,7 @@
 //! Writes `cornell_box.ppm` in the working directory.
 
 use cycles_bvh::BVH;
-use cycles_core::{build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray};
+use cycles_core::{build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, Vertex};
 use cycles_film::Film;
 use cycles_integrator::{
     IntersectClosest, PathState, PathStateBuffer, ShadeSurface, StageContext, WavefrontIntegrator,
@@ -23,7 +23,7 @@ fn main() {
     // ---- 1. Build a small Cornell Box scene (flat arrays) ----
     let (image_w, image_h) = (128u32, 128u32);
 
-    let mut vertices: Vec<Vec3A> = Vec::new();
+    let mut vertices: Vec<Vertex> = Vec::new();
     let mut triangles: Vec<cycles_bvh::TriangleRef> = Vec::new();
 
     // Floor: two white triangles at z = 0.
@@ -34,7 +34,7 @@ fn main() {
         Vec3A::new(5.0, 5.0, 0.0),
     ];
     for &p in &fv {
-        vertices.push(p);
+        vertices.push(Vertex::new(p));
     }
     triangles.push(cycles_bvh::TriangleRef {
         v: [0, 1, 2],
@@ -56,7 +56,7 @@ fn main() {
     ];
     let base = vertices.len() as u32;
     for &p in &lv {
-        vertices.push(p);
+        vertices.push(Vertex::new(p));
     }
     triangles.push(cycles_bvh::TriangleRef {
         v: [base, base + 1, base + 2],
@@ -96,8 +96,8 @@ fn main() {
 
     // KernelGlobals borrows BVH's node/primitive slices (all locals, same lifetime).
     let globals: KernelGlobals = build_globals(
-        &[], // triangles (unused by BVH traversal here)
-        &[], // vertices (unused by BVH traversal here)
+        &[], // triangles (BVH owns the traversal refs here)
+        &vertices, // shared vertex attributes for shading setup
         &bvh.nodes,
         &primitives,
         &lights,

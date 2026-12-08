@@ -30,7 +30,8 @@ The goal is a Rust renderer that reaches behavioral parity with the Cycles rende
 
 - [x] Add per-mesh object transforms; compile positions into world space and retain inverse transforms for shading.
 - [x] Reject non-finite/singular transforms, non-finite vertices, out-of-range indices, and flattened-index overflow.
-- [ ] Add mesh attributes (normals, UV sets, tangent data), materials, instances, and stable IDs.
+- [x] Carry per-vertex smooth normals and primary UVs through scene compilation, triangle traversal, and shading setup; transform normals with the inverse transpose and validate attribute arrays.
+- [ ] Add face-varying/multiple UV sets, tangent data, materials, instances, and stable IDs.
 - [ ] Add deformation and motion-time data needed by motion blur.
 - [ ] Extend scene compiler tests to cover all mesh attributes, transforms, instances, and invalid input.
 
@@ -97,4 +98,4 @@ The goal is a Rust renderer that reaches behavioral parity with the Cycles rende
 
 Existing crates provide an initial skeleton for math/core, triangle BVH, SVM, a wavefront integrator, device/film helpers, a minimal scene container, and a hard-coded PPM smoke test. Known examples of unfinished behavior include placeholder BSDF direction/shading, shadow-light sampling, texture sampling, and the sampler. These are tracked as missing work, not Cycles parity.
 
-The first code slice is package 1: preserve the actual intersection as a `Hit` field instead of temporarily packing `(t, u, v)` into path throughput. Its regression test must also ensure path compaction carries the hit record.
+The first code slice was package 1: preserve the actual intersection as a `Hit` field instead of temporarily packing `(t, u, v)` into path throughput. Its regression test ensures path compaction carries the hit record. The current package-2 slice carries per-vertex normals and primary UVs through compilation, BVH interpolation, and `ShaderData`; face-varying/multiple UV sets and broader Cycles geometry attributes remain open.

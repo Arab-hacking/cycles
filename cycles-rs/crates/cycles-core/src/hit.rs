@@ -2,10 +2,10 @@
 //! `struct Intersection` (types.h).
 //!
 //! Stores the hit distance `t`, barycentric `u`/`v`, primitive/object
-//! indices, primitive type, and the geometric normal / shader normal
-//! needed for shading setup.
+//! indices, primitive type, interpolated UV coordinates, and the geometric
+//! / shading normals needed for shading setup.
 
-use crate::{PrimitiveType, RayVisibility, Vec3A};
+use crate::{PrimitiveType, RayVisibility, Vec2, Vec3A};
 
 use bytemuck::Zeroable;
 
@@ -41,11 +41,13 @@ pub struct Hit {
     pub type_: PrimitiveType,
     /// Ray-visibility mask that was active when the hit was recorded.
     pub visibility: RayVisibility,
-    /// Geometric normal at the hit point (unnormalized, raw cross product).
+    /// Geometric unit normal at the hit point.
     pub n_geom: Vec3A,
-    /// Shading normal at the hit point (may differ from `n_geom` for
+    /// Shading unit normal at the hit point (may differ from `n_geom` for
     /// smooth-normal meshes).
     pub n_shade: Vec3A,
+    /// Interpolated primary texture coordinates at the hit point.
+    pub uv: Vec2,
     /// Padding to keep 16-byte alignment.
     _pad: [f32; 2],
 }
@@ -63,6 +65,7 @@ impl Hit {
         visibility: RayVisibility::NONE,
         n_geom: Vec3A::ZERO,
         n_shade: Vec3A::ZERO,
+        uv: Vec2::ZERO,
         _pad: [0.0; 2],
     };
 
@@ -103,6 +106,7 @@ mod tests {
             visibility: RayVisibility::CAMERA,
             n_geom: Vec3A::Z,
             n_shade: Vec3A::Z,
+            uv: Vec2::ZERO,
             _pad: [0.0; 2],
         };
         assert!((h.w() - 0.5).abs() < f32::EPSILON);

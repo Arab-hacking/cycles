@@ -10,7 +10,7 @@
 //! `ShaderData` fits comfortably in L1 and can be copied between wavefront
 //! stages without pointer chasing.
 
-use crate::{Hit, Mat4, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
+use crate::{Hit, Mat4, Vec2, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
 
 use bytemuck::Zeroable;
 
@@ -81,10 +81,12 @@ pub struct ShaderData {
     pub p: Vec3A,
     /// Shading normal (may be smooth/interpolated).
     pub n: Vec3A,
-    /// Geometric normal (raw triangle normal).
+    /// Geometric unit normal.
     pub n_geom: Vec3A,
     /// Incoming direction (towards the camera / previous vertex).
     pub wi: Vec3A,
+    /// Primary texture coordinates at the shading point.
+    pub uv: Vec2,
     // ---- Hot: flags & ids (cache line 0, continued) ----
     /// Shader type bitmask (Cycles `ShaderFlag`).
     pub shader_flag: u32,
@@ -152,6 +154,7 @@ impl ShaderData {
             n: Vec3A::ZERO,
             n_geom: Vec3A::ZERO,
             wi: Vec3A::ZERO,
+            uv: Vec2::ZERO,
             shader_flag: 0,
             runtime_flag: 0,
             object_flag: 0,
@@ -195,6 +198,7 @@ impl ShaderData {
         self.n_geom = hit.n_geom;
         // wi points from the shading point towards the camera: -ray_dir.
         self.wi = -ray_dir;
+        self.uv = hit.uv;
         self.shader_flag = 0;
         self.runtime_flag = 0;
         self.object_flag = 0;
@@ -300,6 +304,7 @@ mod tests {
         hit.visibility = RayVisibility::CAMERA;
         hit.n_geom = Vec3A::new(0.0, 1.0, 0.0);
         hit.n_shade = Vec3A::new(0.0, 1.0, 0.0);
+        hit.uv = Vec2::new(0.25, 0.75);
         sd.setup_from_ray(
             &hit,
             Vec3A::new(1.5, 0.6, 1.0),
@@ -307,8 +312,11 @@ mod tests {
             12345,
         );
         assert!((sd.wi - Vec3A::new(0.0, 0.0, 1.0)).length() < f32::EPSILON);
+        assert_eq!(sd.n, hit.n_shade);
+        assert_eq!(sd.n_geom, hit.n_geom);
         assert_eq!(sd.prim, 7);
         assert_eq!(sd.object, 3);
+        assert_eq!(sd.uv, Vec2::new(0.25, 0.75));
         assert_eq!(sd.lcg_state, 12345);
         assert_eq!(sd.num_closure, 0);
     }

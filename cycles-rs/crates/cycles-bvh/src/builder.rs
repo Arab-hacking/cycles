@@ -8,13 +8,13 @@ use alloc::vec::Vec;
 
 use crate::{QbvhChild, QbvhNode, TriangleRef, BVH};
 
-use cycles_core::{PrimitiveRef, Vec3A, AABB};
+use cycles_core::{PrimitiveRef, Vec3A, Vertex, AABB};
 
-/// Build a QBVH from triangles and vertex positions.
+/// Build a QBVH from triangles and world-space vertices with attributes.
 #[must_use]
 pub fn build<'a>(
     triangles: &[TriangleRef],
-    vertices: &'a [Vec3A],
+    vertices: &'a [Vertex],
     max_prims_per_leaf: u32,
 ) -> BVH<'a> {
     if triangles.is_empty() {
@@ -34,7 +34,7 @@ pub fn build<'a>(
     let mut scene_bounds = AABB::EMPTY;
     for tri in triangles {
         for &vi in &tri.v {
-            scene_bounds.grow(vertices[vi as usize]);
+            scene_bounds.grow(vertices[vi as usize].p);
         }
     }
 
@@ -63,14 +63,10 @@ pub fn build<'a>(
     // Build primitive refs with their AABBs.
     let mut prim_entries: Vec<(PrimitiveRef, AABB)> = Vec::new();
     for tri in triangles {
-        let tri_aabb = AABB::new(
-            vertices[tri.v[0] as usize]
-                .min(vertices[tri.v[1] as usize])
-                .min(vertices[tri.v[2] as usize]),
-            vertices[tri.v[0] as usize]
-                .max(vertices[tri.v[1] as usize])
-                .max(vertices[tri.v[2] as usize]),
-        );
+        let p0 = vertices[tri.v[0] as usize].p;
+        let p1 = vertices[tri.v[1] as usize].p;
+        let p2 = vertices[tri.v[2] as usize].p;
+        let tri_aabb = AABB::new(p0.min(p1).min(p2), p0.max(p1).max(p2));
         prim_entries.push((
             PrimitiveRef {
                 object_id: tri.object_id,
@@ -288,10 +284,10 @@ mod tests {
 
     #[test]
     fn build_single_triangle() {
-        let vertices: Vec<Vec3A> = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+        let vertices: Vec<Vertex> = vec![
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![TriangleRef {
             v: [0, 1, 2],
@@ -307,13 +303,13 @@ mod tests {
     #[test]
     #[allow(clippy::cast_precision_loss)]
     fn build_many_triangles() {
-        let mut vertices: Vec<Vec3A> = Vec::new();
+        let mut vertices: Vec<Vertex> = Vec::new();
         let mut triangles: Vec<TriangleRef> = Vec::new();
         for i in 0_u32..64 {
             let base = i * 3;
-            vertices.push(Vec3A::new(i as f32, 0.0, 0.0));
-            vertices.push(Vec3A::new(i as f32 + 1.0, 0.0, 0.0));
-            vertices.push(Vec3A::new(i as f32, 1.0, 0.0));
+            vertices.push(Vertex::new(Vec3A::new(i as f32, 0.0, 0.0)));
+            vertices.push(Vertex::new(Vec3A::new(i as f32 + 1.0, 0.0, 0.0)));
+            vertices.push(Vertex::new(Vec3A::new(i as f32, 1.0, 0.0)));
             triangles.push(TriangleRef {
                 v: [base, base + 1, base + 2],
                 object_id: 0,
@@ -345,8 +341,8 @@ mod tests {
     #[test]
     #[allow(clippy::cast_precision_loss)]
     fn sah_split_produces_valid_tree() {
-        let vertices: Vec<Vec3A> = (0_u32..12)
-            .map(|i| Vec3A::new(i as f32 * 0.5, 0.0, 0.0))
+        let vertices: Vec<Vertex> = (0_u32..12)
+            .map(|i| Vertex::new(Vec3A::new(i as f32 * 0.5, 0.0, 0.0)))
             .collect();
         let mut triangles: Vec<TriangleRef> = Vec::new();
         for i in 0_u32..4 {
@@ -363,10 +359,10 @@ mod tests {
 
     #[test]
     fn traverse_hits_all_primitives() {
-        let vertices: Vec<Vec3A> = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+        let vertices: Vec<Vertex> = vec![
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![TriangleRef {
             v: [0, 1, 2],

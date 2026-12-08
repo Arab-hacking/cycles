@@ -17,7 +17,7 @@
 
 use bytemuck::{Pod, Zeroable};
 
-use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A, MAX_CLOSURES};
+use crate::{Mat4, PrimitiveRef, QbvhNode, Vec2, Vec3A, MAX_CLOSURES};
 
 /// Typed handles into the flat scene arrays (Cycles `MeshId`, `ShaderId`
 /// style). Using `u32` keeps indices 4 bytes and matches GPU buffer
@@ -71,12 +71,28 @@ pub struct BvhNode {
     pub child_b_max: Vec3A,
 }
 
-/// Flattened vertex: position only in stage 1 (normals/uv added in stage 2).
+/// Flattened vertex with world-space position and shading attributes.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Vertex {
     /// Vertex position in world space.
     pub p: Vec3A,
+    /// Smooth shading normal in world space; zero means use the geometric normal.
+    pub n: Vec3A,
+    /// Primary texture coordinates; zero when the mesh has no UV set.
+    pub uv: Vec2,
+}
+
+impl Vertex {
+    /// Create a position-only vertex with no smooth normal or UV coordinates.
+    #[must_use]
+    pub const fn new(p: Vec3A) -> Self {
+        Self {
+            p,
+            n: Vec3A::ZERO,
+            uv: Vec2::ZERO,
+        }
+    }
 }
 
 /// A point light source.
@@ -145,7 +161,7 @@ const DEFAULT_KERNEL_CAMERA: KernelCamera = KernelCamera {
 pub struct KernelGlobals<'a> {
     /// Flat triangle index buffer.
     pub triangles: &'a [Triangle],
-    /// Flat vertex position buffer.
+    /// Flat vertex buffer with world-space positions and interpolated attributes.
     pub vertices: &'a [Vertex],
     /// Flattened QBVH nodes (64-byte, 4-wide).
     pub qbvh_nodes: &'a [QbvhNode],
@@ -244,7 +260,7 @@ impl Default for BvhNode {
 
 impl Default for Vertex {
     fn default() -> Self {
-        Self { p: Vec3A::ZERO }
+        Self::new(Vec3A::ZERO)
     }
 }
 
@@ -339,7 +355,7 @@ mod tests {
             v: [0, 1, 2],
             material_index: 0,
         };
-        let vert = Vertex { p: Vec3A::ZERO };
+        let vert = Vertex::new(Vec3A::ZERO);
         let qnode = QbvhNode::EMPTY;
         let prim = PrimitiveRef {
             object_id: 0,

@@ -683,6 +683,8 @@ impl SobolSampler {
 mod tests {
     use alloc::vec;
 
+    use cycles_core::Vertex;
+
     use super::*;
 
     #[test]
@@ -719,9 +721,9 @@ mod tests {
     #[test]
     fn intersect_closest_keeps_hit_separate_from_throughput() {
         let vertices = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![cycles_bvh::TriangleRef {
             v: [0, 1, 2],

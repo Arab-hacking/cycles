@@ -6,7 +6,7 @@
 
 use crate::BVH;
 
-use cycles_core::{Hit, PrimitiveRef, Ray, RayVisibility};
+use cycles_core::{Hit, PrimitiveRef, Ray, RayVisibility, Vec3A};
 use cycles_kernel::ray_triangle_intersect;
 
 /// Statistics from a traversal (for profiling / adaptive sampling).
@@ -167,18 +167,29 @@ fn intersect_triangle(
     let v0 = bvh.vertices[tri.v[0] as usize];
     let v1 = bvh.vertices[tri.v[1] as usize];
     let v2 = bvh.vertices[tri.v[2] as usize];
+    let p0 = v0.p;
+    let p1 = v1.p;
+    let p2 = v2.p;
 
     let (t, u, v) = ray_triangle_intersect(
         [ray.p.x, ray.p.y, ray.p.z],
         [ray.d.x, ray.d.y, ray.d.z],
         tmin.max(ray.tmin),
         closest_t.min(ray.tmax),
-        [v0.x, v0.y, v0.z],
-        [v1.x, v1.y, v1.z],
-        [v2.x, v2.y, v2.z],
+        [p0.x, p0.y, p0.z],
+        [p1.x, p1.y, p1.z],
+        [p2.x, p2.y, p2.z],
     )?;
 
-    let normal = (v1 - v0).cross(v2 - v0).normalize();
+    let normal = (p1 - p0).cross(p2 - p0).normalize();
+    let w = 1.0 - u - v;
+    let mut shading_normal = normalize_or_zero(v0.n * w + v1.n * u + v2.n * v);
+    if shading_normal == Vec3A::ZERO {
+        shading_normal = normal;
+    } else if shading_normal.dot(normal) < 0.0 {
+        shading_normal = -shading_normal;
+    }
+    let uv = v0.uv * w + v1.uv * u + v2.uv * v;
 
     let mut hit = Hit::NONE;
     hit.t = t;
@@ -189,27 +200,42 @@ fn intersect_triangle(
     hit.type_ = cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE;
     hit.visibility = RayVisibility::CAMERA;
     hit.n_geom = normal;
-    hit.n_shade = normal;
+    hit.n_shade = shading_normal;
+    hit.uv = uv;
     Some(hit)
 }
 
 /// Shadow-ray triangle hit (any hit, no hit record needed).
 fn shadow_triangle_hit(bvh: &BVH, ray: &Ray, tri_idx: usize, tmin: f32, tmax: f32) -> bool {
     let tri = &bvh.triangles[tri_idx];
-    let v0 = bvh.vertices[tri.v[0] as usize];
-    let v1 = bvh.vertices[tri.v[1] as usize];
-    let v2 = bvh.vertices[tri.v[2] as usize];
+    let p0 = bvh.vertices[tri.v[0] as usize].p;
+    let p1 = bvh.vertices[tri.v[1] as usize].p;
+    let p2 = bvh.vertices[tri.v[2] as usize].p;
 
     ray_triangle_intersect(
         [ray.p.x, ray.p.y, ray.p.z],
         [ray.d.x, ray.d.y, ray.d.z],
         tmin,
         tmax,
-        [v0.x, v0.y, v0.z],
-        [v1.x, v1.y, v1.z],
-        [v2.x, v2.y, v2.z],
+        [p0.x, p0.y, p0.z],
+        [p1.x, p1.y, p1.z],
+        [p2.x, p2.y, p2.z],
     )
     .is_some()
+}
+
+fn normalize_or_zero(value: Vec3A) -> Vec3A {
+    if !value.x.is_finite() || !value.y.is_finite() || !value.z.is_finite() {
+        return Vec3A::ZERO;
+    }
+
+    let scale = value.x.abs().max(value.y.abs()).max(value.z.abs());
+    if scale < f32::MIN_POSITIVE {
+        return Vec3A::ZERO;
+    }
+
+    let scaled = value / scale;
+    scaled / scaled.length()
 }
 
 #[cfg(test)]

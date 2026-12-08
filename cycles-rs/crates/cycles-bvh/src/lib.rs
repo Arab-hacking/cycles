@@ -43,7 +43,7 @@ pub use traversal::TraversalStats;
 /// Watertight ray-triangle intersection helper.
 pub use woop::woop_triangle_intersect;
 
-use cycles_core::{Hit, PrimitiveRef, QbvhChild, QbvhNode, Ray, AABB};
+use cycles_core::{Hit, PrimitiveRef, QbvhChild, QbvhNode, Ray, Vertex, AABB};
 use cycles_math::Vec3A;
 
 /// Trait abstracting an acceleration structure. Object-safe so the
@@ -87,8 +87,8 @@ pub struct BVH<'a> {
     pub primitives: Vec<PrimitiveRef>,
     /// Flattened triangle data (vertex indices + object/prim IDs).
     pub triangles: Vec<TriangleRef>,
-    /// Vertex positions (borrowed from scene, indexed by triangle refs).
-    pub vertices: &'a [Vec3A],
+    /// World-space vertices and attributes (borrowed from scene, indexed by triangle refs).
+    pub vertices: &'a [Vertex],
     /// Scene-space bounding box of all geometry.
     pub bounds: AABB,
     /// Quantisation parameters: `scene_min + quantized * scale`.
@@ -100,11 +100,11 @@ pub struct BVH<'a> {
 }
 
 impl<'a> BVH<'a> {
-    /// Build a QBVH from triangles and vertex positions.
+    /// Build a QBVH from triangles and world-space vertices with attributes.
     #[must_use]
     pub fn build(
         triangles: &[TriangleRef],
-        vertices: &'a [Vec3A],
+        vertices: &'a [Vertex],
         max_prims_per_leaf: u32,
     ) -> Self {
         builder::build(triangles, vertices, max_prims_per_leaf)
@@ -154,10 +154,10 @@ mod tests {
 
     #[test]
     fn bvh_single_triangle() {
-        let vertices: Vec<Vec3A> = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+        let vertices: Vec<Vertex> = vec![
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![TriangleRef {
             v: [0, 1, 2],
@@ -172,10 +172,10 @@ mod tests {
 
     #[test]
     fn bvh_intersect_hit() {
-        let vertices: Vec<Vec3A> = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+        let vertices: Vec<Vertex> = vec![
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![TriangleRef {
             v: [0, 1, 2],
@@ -200,11 +200,54 @@ mod tests {
     }
 
     #[test]
+    fn bvh_interpolates_normals_and_uvs_at_hit() {
+        let vertices = vec![
+            Vertex {
+                p: Vec3A::new(-1.0, -1.0, 0.0),
+                n: Vec3A::X,
+                uv: cycles_core::Vec2::new(0.0, 0.0),
+            },
+            Vertex {
+                p: Vec3A::new(1.0, -1.0, 0.0),
+                n: Vec3A::Y,
+                uv: cycles_core::Vec2::new(1.0, 0.0),
+            },
+            Vertex {
+                p: Vec3A::new(0.0, 1.0, 0.0),
+                n: Vec3A::Z,
+                uv: cycles_core::Vec2::new(0.0, 1.0),
+            },
+        ];
+        let triangles = vec![TriangleRef {
+            v: [0, 1, 2],
+            object_id: 0,
+            prim_id: 0,
+        }];
+        let bvh = BVH::build(&triangles, &vertices, 4);
+        let ray = Ray::new(
+            Vec3A::new(0.0, 0.0, -5.0),
+            Vec3A::Z,
+            0.001,
+            100.0,
+            0.0,
+        );
+
+        let hit = bvh.intersect(&ray, &cycles_core::KernelGlobals::default()).unwrap();
+
+        assert!((hit.u - 0.25).abs() < 1e-5);
+        assert!((hit.v - 0.5).abs() < 1e-5);
+        assert!((hit.uv - cycles_core::Vec2::new(0.25, 0.5)).length() < 1e-5);
+        let expected_normal = Vec3A::new(0.25, 0.25, 0.5).normalize();
+        assert!((hit.n_shade - expected_normal).length() < 1e-5);
+        assert_eq!(hit.n_geom, Vec3A::Z);
+    }
+
+    #[test]
     fn bvh_intersect_miss() {
-        let vertices: Vec<Vec3A> = vec![
-            Vec3A::new(-1.0, -1.0, 0.0),
-            Vec3A::new(1.0, -1.0, 0.0),
-            Vec3A::new(0.0, 1.0, 0.0),
+        let vertices: Vec<Vertex> = vec![
+            Vertex::new(Vec3A::new(-1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(1.0, -1.0, 0.0)),
+            Vertex::new(Vec3A::new(0.0, 1.0, 0.0)),
         ];
         let triangles = vec![TriangleRef {
             v: [0, 1, 2],
