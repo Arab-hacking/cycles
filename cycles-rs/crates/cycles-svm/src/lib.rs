@@ -38,7 +38,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use cycles_core::{MAX_CLOSURES, CLOSURE_WEIGHT_CUTOFF};
+use cycles_core::{CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
 use cycles_math::Vec3A;
 
 // ---------------------------------------------------------------------------

@@ -41,8 +41,8 @@ use alloc::vec::Vec;
 
 use cycles_bvh::AccelStructure;
 use cycles_core::{
-    intersection_t_offset, offset_ray, Hit, KernelCamera, KernelGlobals, Ray, RayVisibility,
-    ShaderData,
+    Hit, KernelCamera, KernelGlobals, Ray, RayVisibility, ShaderData,
+    intersection_t_offset, offset_ray,
 };
 use cycles_math::Vec3A;
 use cycles_svm::{Closure, ClosurePool, ClosureType, SvmProgram, SvmVm};

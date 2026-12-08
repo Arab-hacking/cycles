@@ -39,9 +39,8 @@
 extern crate cycles_math;
 
 pub use cycles_math::{
-    safe, basis, dual,
-    Vec3A, Mat4, Quat, Vec2, Vec4, Spectrum,
-    FLT_EPSILON, SPECTRUM_CHANNELS,
+    FLT_EPSILON, Mat4, Quat, SPECTRUM_CHANNELS, Vec2, Vec3A, Vec4, Spectrum,
+    basis, dual, safe,
 };
 
 pub mod aabb;
@@ -54,7 +53,14 @@ pub mod kernel_globals;
 
 // Re-exports for convenience.
 #[doc(inline)]
+pub use aabb::AABB;
+#[doc(inline)]
 pub use hit::Hit;
+#[doc(inline)]
+pub use kernel_globals::{
+    BvhNode, Emission, KernelCamera, KernelGlobals, Light, LightId, MeshId,
+    ShaderId, Triangle, Vertex, build_globals,
+};
 #[doc(inline)]
 pub use offset::{offset_ray, intersection_t_offset, intersection_ray_valid};
 #[doc(inline)]
@@ -63,13 +69,6 @@ pub use qbvh_node::{PrimitiveRef, QbvhChild, QbvhNode};
 pub use ray::{DifferentialRay, Ray};
 #[doc(inline)]
 pub use shader_data::ShaderData;
-#[doc(inline)]
-pub use aabb::AABB;
-#[doc(inline)]
-pub use kernel_globals::{
-    KernelGlobals, MeshId, ShaderId, LightId, Triangle, Vertex, BvhNode,
-    Light, Emission, KernelCamera, build_globals,
-};
 
 // ---------------------------------------------------------------------------
 // PrimitiveType — mirrors Cycles' `enum PrimitiveType` (types.h).

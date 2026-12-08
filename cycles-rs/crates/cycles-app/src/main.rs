@@ -12,7 +12,8 @@
 
 use cycles_bvh::BVH;
 use cycles_core::{
-    build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, RayVisibility,
+    KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, RayVisibility,
+    build_globals,
 };
 use cycles_film::Film;
 use cycles_integrator::{IntersectClosest, PathState, PathStateBuffer, PathRayFlag,
