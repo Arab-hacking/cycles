@@ -184,7 +184,7 @@ pub fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 /// 5. `Ng = 2 * cross(e1, e0)` (unnormalized geometric normal).
 /// 6. `den = dot(Ng, D)`; reject if `den == 0` (ray parallel to plane).
 /// 7. `t = dot(v0, Ng) / den`; reject if outside `[tmin, tmax]`.
-/// 8. `u = U * rcp(den)`, `v = V * rcp(den)`; clamp to `[0, 1]`.
+/// 8. `UVW = U + V + W`; divide `U` and `V` by `UVW` for barycentrics.
 ///
 /// Returns `Some((t, u, v))` with barycentric `u`/`v`, or `None`.
 ///
@@ -217,9 +217,10 @@ pub fn ray_triangle_intersect(
     let c_e0_v1 = cross3(e0, v1);
     let c_e1_v2 = cross3(e1, v2);
 
-    let mut u = dot3(c_e2_v0, ray_d);
-    let mut v = dot3(c_e0_v1, ray_d);
+    let u = dot3(c_e2_v0, ray_d);
+    let v = dot3(c_e0_v1, ray_d);
     let w = dot3(c_e1_v2, ray_d);
+    let uvw = u + v + w;
 
     // Epsilon test: U, V, W must all be on the same side of zero (all
     // positive = front face, all negative = back face). Cycles' two-sided
@@ -244,12 +245,14 @@ pub fn ray_triangle_intersect(
     if t < tmin || t > tmax {
         return None;
     }
-    let rcp_den = 1.0 / den;
-    u *= rcp_den;
-    v *= rcp_den;
+    let rcp_uvw = if uvw.abs() < 1e-18 {
+        0.0
+    } else {
+        1.0 / uvw
+    };
     // Clamp to [0, 1] like Cycles' `min(U * rcp_uvw, 1)`.
-    let u = u.clamp(0.0, 1.0);
-    let v = v.clamp(0.0, 1.0);
+    let u = (u * rcp_uvw).clamp(0.0, 1.0);
+    let v = (v * rcp_uvw).clamp(0.0, 1.0);
 
     Some((t, u, v))
 }
@@ -347,6 +350,8 @@ mod tests {
         )
         .expect("triangle should be hit");
         assert!((t - 1.0).abs() < 1e-5);
+        assert!((u - 0.25).abs() < 1e-5);
+        assert!((v - 0.5).abs() < 1e-5);
         assert!(u >= 0.0 && v >= 0.0 && u + v <= 1.0 + 1e-5);
     }
 
