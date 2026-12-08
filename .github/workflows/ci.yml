@@ -29,8 +29,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Check formatting (show diff on failure)
+        run: |
+          cargo fmt --all
+          git diff --exit-code || {
+            echo "=== rustfmt wants the following changes ==="
+            git diff
+            exit 1
+          }
         working-directory: cycles-rs
 
       - name: Run clippy (lints)
