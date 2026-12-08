@@ -19,19 +19,20 @@ The goal is a Rust renderer that reaches behavioral parity with the Cycles rende
 
 ### 1. Correctness foundation and end-to-end CPU slice — in progress
 
-- Keep ray state, intersection records, path throughput, and accumulated radiance as separate data.
-- Preserve all per-path data during SoA compaction.
-- Make camera-ray generation, closest-hit, shading, and film accumulation pass a deterministic end-to-end test.
-- Replace placeholder normals/IDs with data returned by geometry traversal.
+- [x] Keep ray state and intersection records separate from path throughput.
+- [x] Preserve hit records during SoA compaction and use traversal-provided IDs/normals in shading setup.
+- [ ] Keep accumulated radiance separate from path throughput throughout the integrator.
+- [ ] Make camera-ray generation, closest-hit, shading, and film accumulation pass a deterministic end-to-end test.
 
 **Exit gate:** regression tests prove closest-hit data survives compaction and does not corrupt throughput; one small scene produces finite, repeatable pixels.
 
-### 2. Scene and geometry model
+### 2. Scene and geometry model — in progress
 
-- Add mesh attributes (normals, UV sets, tangent data), materials, object transforms, instances, and stable IDs.
-- Compile scene data without silently replacing transforms or dropping unsupported attributes.
-- Add deformation and motion-time data needed by motion blur.
-- Validate malformed indices and non-finite input at scene compilation boundaries.
+- [x] Add per-mesh object transforms; compile positions into world space and retain inverse transforms for shading.
+- [x] Reject non-finite/singular transforms, non-finite vertices, out-of-range indices, and flattened-index overflow.
+- [ ] Add mesh attributes (normals, UV sets, tangent data), materials, instances, and stable IDs.
+- [ ] Add deformation and motion-time data needed by motion blur.
+- [ ] Extend scene compiler tests to cover all mesh attributes, transforms, instances, and invalid input.
 
 **Exit gate:** scene compiler tests cover multiple meshes, transforms, instances, normals, UVs, and invalid input.
 
