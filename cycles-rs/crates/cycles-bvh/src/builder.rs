@@ -358,7 +358,7 @@ mod tests {
         }
         let bvh = build(&triangles, &vertices, 1);
         // With max_prims_per_leaf=1, we should have multiple nodes.
-        assert!(bvh.nodes.len() >= 1);
+        assert!(!bvh.nodes.is_empty());
     }
 
     #[test]
