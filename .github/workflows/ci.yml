@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [arena/298bffbe-cycles]
+  pull_request:
+    branches: [arena/298bffbe-cycles, main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            cycles-rs/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('cycles-rs/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+        working-directory: cycles-rs
+
+      - name: Run clippy (lints)
+        run: cargo clippy --all-targets --all-features -- -D warnings
+        working-directory: cycles-rs
+
+      - name: Build release
+        run: cargo build --release --workspace
+        working-directory: cycles-rs
+
+      - name: Run unit tests
+        run: cargo test --workspace
+        working-directory: cycles-rs
+
+      - name: Run smoke test binary
+        run: cargo run --release -p cycles-app
+        working-directory: cycles-rs

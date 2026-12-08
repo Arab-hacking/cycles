@@ -1,0 +1,25 @@
+# cycles-app — standalone binary: Cornell Box smoke test (Stage 5).
+#
+# Exercises the full Stage 1–5 pipeline: Scene → KernelGlobals → BVH
+# → WavefrontIntegrator → Film → PPM output.
+
+[package]
+name = "cycles-app"
+description = "cycles-rs standalone binary (Cornell Box smoke test)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[[bin]]
+name = "cycles"
+path = "src/main.rs"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-math = { workspace = true }
+cycles-kernel = { workspace = true }
+cycles-bvh = { workspace = true }
+cycles-svm = { workspace = true }
+cycles-integrator = { workspace = true }
+cycles-device = { workspace = true }
+cycles-film = { workspace = true }
+cycles-scene = { workspace = true }

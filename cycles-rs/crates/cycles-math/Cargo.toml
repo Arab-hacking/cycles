@@ -1,0 +1,22 @@
+# cycles-math — math primitives for cycles-rs.
+#
+# Maps Blender Cycles `src/util/math*.h` onto Rust:
+#   - glam Vec3A/Mat4/Quat as the SIMD backbone
+#   - OrthonormalBasis (branchless Duff basis)
+#   - safe_acos / safe_sqrt / safe_divide
+#   - Dual1 / Dual2 for automatic differentiation (texture dPdx/dPdy)
+#   - bytemuck Pod for direct GPU upload
+
+[package]
+name = "cycles-math"
+description = "Math primitives for cycles-rs (glam-based, no_std-compatible)"
+# OSS-Libre: port of Blender Cycles math library
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+glam = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

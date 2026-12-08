@@ -1,0 +1,25 @@
+# cycles-kernel — pure, no_std-compatible kernel math for cycles-rs.
+#
+# The Rust replacement for Cycles' `ccl_device`/`ccl_global`/`ccl_addr_space`
+# macro soup: one pure-Rust core that compiles for CPU (std + rayon +
+# std::simd/wide) and for GPU (rust-gpu / SPIR-V or WGSL/CUDA translation).
+#
+# Stage 1 contents: safe math + intersection primitives that need no
+# allocator and no SIMD intrinsics — safe to cross-compile to any target.
+
+[package]
+name = "cycles-kernel"
+description = "Pure no_std kernel core for cycles-rs (CPU + GPU compilable)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-math = { workspace = true }
+bytemuck = { workspace = true, optional = true }
+
+[features]
+default = []
+pod = ["bytemuck"]
+
+[dev-dependencies]
+criterion = { workspace = true }

@@ -1,0 +1,18 @@
+# cycles-svm — Shader Virtual Machine (Stage 3).
+#
+# ShaderGraph -> flat bytecode compiler, VM with fixed stack [f32; 256],
+# closure pool with MIS weights.
+
+[package]
+name = "cycles-svm"
+description = "Shader Virtual Machine for cycles-rs (Stage 3)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-math = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

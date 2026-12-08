@@ -1,0 +1,18 @@
+# cycles-scene — host-side scene graph -> compiled device buffers (Stage 2+).
+#
+# Mesh, shader, light, camera scene objects compiled into flat SoA arrays
+/// consumed by `KernelGlobals`.
+
+[package]
+name = "cycles-scene"
+description = "Host scene compiler for cycles-rs (Stage 2+)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-math = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

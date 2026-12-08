@@ -1,0 +1,333 @@
+//! `KernelGlobals<'a>` — immutable scene-data container for the kernel.
+//!
+//! Port of Blender Cycles `KernelGlobalsCPU` / `ThreadKernelGlobalsCPU`
+//! (`src/kernel/device/cpu/globals.h`) and the flat `kernel_array<const T>`
+//! arrays from `src/kernel/data_arrays.h`.
+//!
+//! In Cycles, `KernelGlobalsCPU` holds per-thread copies of flat device
+//! arrays (`bvh_nodes`, `tri_verts`, `lights`, `svm_nodes`, ...) accessed
+//! through `kernel_data_fetch(name, index)` macros, all rooted at the
+//! global `ccl_global KernelGlobals *kg` pointer.
+//!
+//! Here `KernelGlobals<'a>` holds `&'a [T]` slices for every device array.
+//! After `Scene::update` compiles the scene into flat SoA buffers, a single
+//! `KernelGlobals` is handed to the kernel as an immutable context — no
+//! `Arc<Mutex<T>>`, no heap, no global mutable state. `KernelGlobals<'a>`
+//! is `Sync` and safe to share across rayon threads.
+
+use bytemuck::{Pod, Zeroable};
+use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A};
+
+/// Typed handles into the flat scene arrays (Cycles `MeshId`, `ShaderId`
+/// style). Using `u32` keeps indices 4 bytes and matches GPU buffer
+/// addressing.
+#[repr(C)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
+pub struct MeshId(pub u32);
+
+#[repr(C)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
+pub struct ShaderId(pub u32);
+
+#[repr(C)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Pod, Zeroable)]
+pub struct LightId(pub u32);
+
+/// A single flattened triangle: three vertex indices into `vertex_positions`.
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct Triangle {
+    pub v: [u32; 3],
+    pub material_index: u32,
+}
+
+/// A flattened BVH node (4-wide QBVH ready — see `cycles-bvh` stage 2).
+/// 32 bytes: two AABB children (each 16 bytes: min+max Vec3A) + bounds.
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct BvhNode {
+    /// Child A (min.x, min.y, min.z, escape_index_or_primitive_offset).
+    pub child_a_min: Vec3A,
+    /// Child A max + count.
+    pub child_a_max: Vec3A,
+    /// Child B min.
+    pub child_b_min: Vec3A,
+    /// Child B max.
+    pub child_b_max: Vec3A,
+}
+
+/// Flattened vertex: position only in stage 1 (normals/uv added in stage 2).
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct Vertex {
+    pub p: Vec3A,
+}
+
+/// A point light source.
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct Light {
+    pub position: Vec3A,
+    /// Color (radiance) in linear RGB.
+    pub color: Vec3A,
+    /// Power (watts) — for area lights `color * power` gives radiance.
+    pub power: f32,
+    pub radius: f32,   // for area / spot lights
+    pub _pad: [f32; 2],
+}
+
+/// Emission shader (background / emissive surface).
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct Emission {
+    pub color: Vec3A,
+    pub strength: f32,
+    pub _pad: [f32; 3],
+}
+
+/// Camera parameters for `init_from_camera` (stage 4).
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct KernelCamera {
+    /// World-to-view matrix.
+    pub view_matrix: Mat4,
+    /// Projection matrix.
+    pub proj_matrix: Mat4,
+    /// Camera position (world space).
+    pub position: Vec3A,
+    pub _pad: f32,
+}
+
+/// The immutable kernel context. Lifetime `'a` ties it to the scene's
+/// compiled buffers, guaranteeing the kernel never sees dangling data.
+///
+/// # Usage
+///
+/// ```rust
+/// let globals = KernelGlobals {
+///     triangles: &scene.triangles,
+///     vertices: &scene.vertices,
+///     qbvh_nodes: &scene.qbvh_nodes,
+///     primitives: &scene.primitives,
+///     lights: &scene.lights,
+///     camera: &scene.camera,
+///     ..Default::default()
+/// };
+/// // Pass `&globals` to every wavefront stage.
+/// ```
+#[repr(C)]
+#[derive(Clone, Debug)]
+pub struct KernelGlobals<'a> {
+    /// Flat triangle index buffer.
+    pub triangles: &'a [Triangle],
+    /// Flat vertex position buffer.
+    pub vertices: &'a [Vertex],
+    /// Flattened QBVH nodes (64-byte, 4-wide).
+    pub qbvh_nodes: &'a [QbvhNode],
+    /// Flat primitive references (object_id, prim_id) indexed by QBVH leaves.
+    pub primitives: &'a [PrimitiveRef],
+    /// Point/area/spot lights.
+    pub lights: &'a [Light],
+    /// Emissive shaders.
+    pub emissions: &'a [Emission],
+    /// Camera (single for stage 1; array for stereo later).
+    pub camera: &'a KernelCamera,
+    /// SVM bytecode (flat `Vec<u32>` compiled from shader graphs).
+    pub svm_bytecode: &'a [u32],
+    /// Per-mesh transform (object -> world).
+    pub mesh_transforms: &'a [Mat4],
+    /// Per-mesh inverse transform (world -> object).
+    pub mesh_inv_transforms: &'a [Mat4],
+    /// Global scene flags (features enabled, max closures, etc.).
+    pub features: u32,
+    /// Maximum closures per shader (Cycles `max_closures`).
+    pub max_closures: u32,
+}
+
+impl<'a> Default for KernelGlobals<'a> {
+    fn default() -> Self {
+        Self {
+            triangles: &[],
+            vertices: &[],
+            qbvh_nodes: &[],
+            primitives: &[],
+            lights: &[],
+            emissions: &[],
+            camera: &KernelCamera::default(),
+            svm_bytecode: &[],
+            mesh_transforms: &[],
+            mesh_inv_transforms: &[],
+            features: 0,
+            max_closures: 64,
+        }
+    }
+}
+
+impl Default for KernelCamera {
+    fn default() -> Self {
+        Self {
+            view_matrix: Mat4::IDENTITY,
+            proj_matrix: Mat4::IDENTITY,
+            position: Vec3A::ZERO,
+            _pad: 0.0,
+        }
+    }
+}
+
+impl Default for Light {
+    fn default() -> Self {
+        Self {
+            position: Vec3A::ZERO,
+            color: Vec3A::ZERO,
+            power: 0.0,
+            radius: 0.0,
+            _pad: [0.0; 2],
+        }
+    }
+}
+
+impl Default for Emission {
+    fn default() -> Self {
+        Self {
+            color: Vec3A::ZERO,
+            strength: 0.0,
+            _pad: [0.0; 3],
+        }
+    }
+}
+
+impl Default for Triangle {
+    fn default() -> Self {
+        Self {
+            v: [u32::MAX; 3],
+            material_index: u32::MAX,
+        }
+    }
+}
+
+impl Default for BvhNode {
+    fn default() -> Self {
+        Self {
+            child_a_min: Vec3A::ZERO,
+            child_a_max: Vec3A::ZERO,
+            child_b_min: Vec3A::ZERO,
+            child_b_max: Vec3A::ZERO,
+        }
+    }
+}
+
+impl Default for Vertex {
+    fn default() -> Self {
+        Self { p: Vec3A::ZERO }
+    }
+}
+
+impl<'a> KernelGlobals<'a> {
+    /// `kernel_data_fetch`-style accessor: fetch a triangle by index with
+    /// bounds-checking in debug, unchecked in release (matching Cycles'
+    /// device-side direct array indexing).
+    #[inline(always)]
+    pub fn triangle(&self, index: u32) -> Option<&Triangle> {
+        self.triangles.get(index as usize)
+    }
+
+    #[inline(always)]
+    pub fn vertex(&self, index: u32) -> Option<&Vertex> {
+        self.vertices.get(index as usize)
+    }
+
+    #[inline(always)]
+    pub fn light(&self, index: LightId) -> Option<&Light> {
+        self.lights.get(index.0 as usize)
+    }
+
+    /// Number of lights (Cycles `light_count`).
+    #[inline(always)]
+    pub fn light_count(&self) -> u32 {
+        self.lights.len() as u32
+    }
+
+    /// Whether the scene contains any emissive geometry/background.
+    #[inline(always)]
+    pub fn has_emission(&self) -> bool {
+        !self.emissions.is_empty()
+    }
+}
+
+/// Build a `KernelGlobals` from compiled scene buffers. This is the host-side
+/// entry point called once after `Scene::update` (stage 2+).
+pub fn build_globals<'a>(
+    triangles: &'a [Triangle],
+    vertices: &'a [Vertex],
+    qbvh_nodes: &'a [QbvhNode],
+    primitives: &'a [PrimitiveRef],
+    lights: &'a [Light],
+    emissions: &'a [Emission],
+    camera: &'a KernelCamera,
+    svm_bytecode: &'a [u32],
+    mesh_transforms: &'a [Mat4],
+    mesh_inv_transforms: &'a [Mat4],
+    features: u32,
+) -> KernelGlobals<'a> {
+    KernelGlobals {
+        triangles,
+        vertices,
+        qbvh_nodes,
+        primitives,
+        lights,
+        emissions,
+        camera,
+        svm_bytecode,
+        mesh_transforms,
+        mesh_inv_transforms,
+        features,
+        max_closures: MAX_CLOSURES as u32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Mat4;
+
+    #[test]
+    fn default_globals_are_empty() {
+        let g = KernelGlobals::default();
+        assert!(g.triangles.is_empty());
+        assert!(g.lights.is_empty());
+        assert_eq!(g.light_count(), 0);
+        assert!(!g.has_emission());
+    }
+
+    #[test]
+    fn build_globals_wires_slices() {
+        let tri = Triangle { v: [0, 1, 2], material_index: 0 };
+        let vert = Vertex { p: Vec3A::ZERO };
+        let qnode = QbvhNode::EMPTY;
+        let prim = PrimitiveRef { object_id: 0, prim_id: 0 };
+        let light = Light { position: Vec3A::ZERO, color: Vec3A::ONE, power: 100.0, radius: 0.0, _pad: [0.0; 2] };
+        let cam = KernelCamera::default();
+        let bytes: [u32; 4] = [1, 2, 3, 4];
+        let transforms: [Mat4; 1] = [Mat4::IDENTITY];
+
+        let g = build_globals(
+            &[tri], &[vert], &[qnode], &[prim], &[light], &[], &cam, &bytes, &transforms, &transforms, 0,
+        );
+
+        assert_eq!(g.triangles.len(), 1);
+        assert_eq!(g.triangles[0].v, [0, 1, 2]);
+        assert_eq!(g.qbvh_nodes.len(), 1);
+        assert_eq!(g.primitives.len(), 1);
+        assert_eq!(g.light_count(), 1);
+        assert_eq!(g.lights[0].power, 100.0);
+        assert_eq!(g.svm_bytecode, &bytes);
+        assert!(g.triangle(0).is_some());
+        assert_eq!(g.triangle(1), None); // bounds-checked
+    }
+
+    #[test]
+    fn kernel_globals_is_sync() {
+        fn assert_sync<T: Sync>() {}
+        assert_sync::<KernelGlobals<'static>>();
+    }
+}

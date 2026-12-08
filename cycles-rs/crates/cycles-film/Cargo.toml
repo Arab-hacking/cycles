@@ -1,0 +1,18 @@
+# cycles-film — film buffers & AOVs (Stage 5).
+#
+# Film buffers, AOV passes (Combined, Albedo, Normal, Depth), Blackman-Harris
+# filtering, denoising pass layout.
+
+[package]
+name = "cycles-film"
+description = "Film buffers and AOVs for cycles-rs (Stage 5)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-math = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

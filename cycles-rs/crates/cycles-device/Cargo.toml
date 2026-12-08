@@ -1,0 +1,25 @@
+# cycles-device — render device & tile dispatcher (Stage 5).
+#
+# Tiled dispatcher, adaptive sampling, OIDN denoiser interface.
+
+[package]
+name = "cycles-device"
+description = "Render device and tile dispatcher for cycles-rs (Stage 5)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-film = { workspace = true }
+cycles-math = { workspace = true }
+cycles-integrator = { workspace = true }
+
+# Optional rayon for parallel tile dispatch.
+rayon = { version = "1.10", optional = true }
+
+[features]
+default = []
+parallel = ["dep:rayon"]
+
+[dev-dependencies]
+criterion = { workspace = true }

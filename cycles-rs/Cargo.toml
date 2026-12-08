@@ -1,0 +1,67 @@
+# cycles-rs — Cargo workspace root.
+#
+# Maps the Blender Cycles C++ layout (src/kernel, src/scene, src/bvh, ...)
+# onto idiomatic Rust crates. See README.md for the full design doc and the
+# C++ -> Rust mapping table.
+#
+# Layout:
+#   crates/cycles-math       — glam-based math, safe wrappers, Dual, basis (Stage 1)
+#   crates/cycles-core       — Ray/Hit/ShaderData, KernelGlobals, Scene (Stage 1)
+#   crates/cycles-kernel     — no_std-compatible kernel math: offset, intersect (Stage 1)
+#   crates/cycles-bvh        — QBVH/OBVH + AccelStructure trait (Stage 2)
+#   crates/cycles-svm        — ShaderGraph -> bytecode compiler + VM (Stage 3)
+#   crates/cycles-integrator — wavefront path tracing stages (Stage 4)
+#   crates/cycles-device     — tile dispatcher, adaptive sampling, OIDN (Stage 5)
+#   crates/cycles-film       — film buffers, AOVs, filtering (Stage 5)
+#   crates/cycles-scene      — host-side scene graph -> compiled buffers (Stage 2+)
+#   crates/cycles-app        — standalone binary (Cornell Box smoke test)
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/cycles-math",
+    "crates/cycles-core",
+    "crates/cycles-kernel",
+    "crates/cycles-bvh",
+    "crates/cycles-svm",
+    "crates/cycles-integrator",
+    "crates/cycles-device",
+    "crates/cycles-film",
+    "crates/cycles-scene",
+    "crates/cycles-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+description = "cycles-rs: idiomatic, safe, zero-cost Rust port of Blender Cycles path tracing kernel"
+
+[workspace.dependencies]
+# glam 0.29: Vec3A (16-byte aligned, SIMD), Mat4, Quat, Vec2/Vec4.
+# `bytemuck` feature makes glam types `Pod` for direct GPU upload.
+glam = { version = "0.29", features = ["bytemuck"] }
+bytemuck = { version = "1.18", features = ["derive"] }
+
+cycles-math = { path = "crates/cycles-math" }
+cycles-core = { path = "crates/cycles-core" }
+cycles-kernel = { path = "crates/cycles-kernel" }
+cycles-bvh = { path = "crates/cycles-bvh" }
+cycles-svm = { path = "crates/cycles-svm" }
+cycles-integrator = { path = "crates/cycles-integrator" }
+cycles-device = { path = "crates/cycles-device" }
+cycles-film = { path = "crates/cycles-film" }
+cycles-scene = { path = "crates/cycles-scene" }
+
+criterion = { version = "0.5", features = ["html_reports"] }
+
+# Release profile: single codegen unit + LTO for the kernel hot loop.
+# `panic = "abort"` is intentionally NOT set: unit tests and the host
+# scene compiler need unwinding for `#[should_panic]` diagnostics.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false

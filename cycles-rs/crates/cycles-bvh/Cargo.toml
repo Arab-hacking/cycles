@@ -1,0 +1,19 @@
+# cycles-bvh — BVH acceleration structure (Stage 2).
+#
+# 4/8-wide QBVH/OBVH with 64-byte cache-line nodes, SIMD traversal, Woop
+# watertight triangle intersection, and the `AccelStructure` trait.
+
+[package]
+name = "cycles-bvh"
+description = "BVH acceleration structure for cycles-rs (Stage 2)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-math = { workspace = true }
+cycles-kernel = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

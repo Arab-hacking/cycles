@@ -1,0 +1,19 @@
+# cycles-integrator — wavefront path tracer (Stage 4).
+#
+# SoA wavefront stages: init_from_camera, intersect_closest, shade_*,
+# intersect_shadow, accumulate. Sobol+Owen/PMJ02 sampler.
+
+[package]
+name = "cycles-integrator"
+description = "Wavefront path-tracing integrator for cycles-rs (Stage 4)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-core = { workspace = true }
+cycles-bvh = { workspace = true }
+cycles-svm = { workspace = true }
+cycles-math = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

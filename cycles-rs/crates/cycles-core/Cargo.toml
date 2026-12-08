@@ -1,0 +1,18 @@
+# cycles-core — core ray-tracing data structures for cycles-rs.
+#
+# Maps Blender Cycles `src/kernel/types.h` (Ray, Intersection, ShaderData,
+# KernelData, KernelGlobalsCPU) and `src/kernel/bvh/util.h` (ray_offset) to
+# Rust. Depends only on cycles-math + bytemuck -> no_std-compatible core.
+
+[package]
+name = "cycles-core"
+description = "Core ray-tracing primitives for cycles-rs (Ray, Hit, ShaderData, KernelGlobals)"
+license = "Apache-2.0"
+repository = "https://github.com/Arab-hacking/cycles"
+
+[dependencies]
+cycles-math = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
