@@ -48,6 +48,7 @@ pub use cycles_math::FLT_EPSILON;
 /// (returns `None`) and `D == 0` (returns `None`).
 ///
 /// Mirrors Cycles' `ray_sphere_intersect`.
+#[must_use]
 #[inline(always)]
 pub fn ray_sphere_intersect(
     origin: [f32; 3],
@@ -86,6 +87,7 @@ pub fn ray_sphere_intersect(
 /// radius `radius`).
 ///
 /// Mirrors Cycles' `ray_disk_intersect`.
+#[must_use]
 #[inline(always)]
 pub fn ray_disk_intersect(
     origin: [f32; 3],
@@ -120,6 +122,7 @@ pub fn ray_disk_intersect(
 /// Ray–plane intersection (plane through `center` with normal `normal`).
 ///
 /// Mirrors Cycles' `ray_plane_intersect`.
+#[must_use]
 #[inline(always)]
 pub fn ray_plane_intersect(
     origin: [f32; 3],
@@ -144,12 +147,14 @@ pub fn ray_plane_intersect(
 }
 
 /// Dot product of two 3-vectors (helper used by the Plücker triangle test).
+#[must_use]
 #[inline(always)]
 pub fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 /// Cross product of two 3-vectors.
+#[must_use]
 #[inline(always)]
 pub fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [
@@ -160,6 +165,7 @@ pub fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 }
 
 /// Subtract two 3-vectors.
+#[must_use]
 #[inline(always)]
 pub fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -186,6 +192,7 @@ pub fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 /// None — pure f32 arithmetic. The reciprocal uses `1.0 / x` (not the SSE
 /// `rcp` refinement), which is bit-for-bit close enough for the renderer;
 /// Cycles' `ray_triangle_reciprocal` refinement is an optional fast path.
+#[must_use]
 #[inline(always)]
 pub fn ray_triangle_intersect(
     ray_p: [f32; 3],
@@ -250,6 +257,7 @@ pub fn ray_triangle_intersect(
 /// Self-intersection-safe variant of [`ray_triangle_intersect`] that
 /// skips triangles sharing the ray's self-primitive id. Mirrors Cycles'
 /// `ray_triangle_intersect_self` / `intersection_skip_self*`.
+#[must_use]
 #[inline(always)]
 pub fn ray_triangle_intersect_self(
     ray_p: [f32; 3],

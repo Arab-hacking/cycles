@@ -100,6 +100,7 @@ pub enum PrimitiveType {
 /// `path_ray_visibility` / object visibility flags).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
+#[allow(non_camel_case_types)] // Preserve the upstream Cycles identifiers.
 pub enum RayVisibility {
     NONE = 0,
     CAMERA = 1 << 0,
