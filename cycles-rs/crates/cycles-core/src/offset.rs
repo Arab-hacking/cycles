@@ -68,7 +68,11 @@ pub fn offset_ray(ray: &mut Ray, ng: Vec3A) {
     // In Rust we replicate with `to_bits` / `from_bits` on f32.
     let sign_mask = |v: f32| -> i32 {
         // If v is negative, offset goes negative; else positive.
-        if v.to_bits() & 0x8000_0000 != 0 { -1 } else { 1 }
+        if v.to_bits() & 0x8000_0000 != 0 {
+            -1
+        } else {
+            1
+        }
     };
     ofs_x *= sign_mask(p.x);
     ofs_y *= sign_mask(p.y);

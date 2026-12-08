@@ -131,10 +131,7 @@ mod tests {
 
     #[test]
     fn aabb_ray_intersect_hit() {
-        let box1 = AABB::new(
-            Vec3A::new(-1.0, -1.0, -1.0),
-            Vec3A::new(1.0, 1.0, 1.0),
-        );
+        let box1 = AABB::new(Vec3A::new(-1.0, -1.0, -1.0), Vec3A::new(1.0, 1.0, 1.0));
         let ray = crate::Ray::new(
             Vec3A::new(0.0, 0.0, -5.0),
             Vec3A::new(0.0, 0.0, 1.0),
@@ -149,10 +146,7 @@ mod tests {
 
     #[test]
     fn aabb_ray_intersect_miss() {
-        let box1 = AABB::new(
-            Vec3A::new(-1.0, -1.0, -1.0),
-            Vec3A::new(1.0, 1.0, 1.0),
-        );
+        let box1 = AABB::new(Vec3A::new(-1.0, -1.0, -1.0), Vec3A::new(1.0, 1.0, 1.0));
         let ray = crate::Ray::new(
             Vec3A::new(10.0, 0.0, 0.0),
             Vec3A::new(1.0, 0.0, 0.0),

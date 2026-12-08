@@ -12,7 +12,7 @@
 //! `QbvhNode` and `QbvhChild` are `#[repr(C)]` + `bytemuck::Pod` so they can
 //! be uploaded directly to GPU buffers.
 
-use crate::{AABB, Vec3A};
+use crate::{Vec3A, AABB};
 
 use bytemuck::{Pod, Zeroable};
 

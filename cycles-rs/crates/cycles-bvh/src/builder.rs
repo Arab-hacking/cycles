@@ -6,9 +6,9 @@
 
 use alloc::vec::Vec;
 
-use crate::{BVH, QbvhChild, QbvhNode, TriangleRef};
+use crate::{QbvhChild, QbvhNode, TriangleRef, BVH};
 
-use cycles_core::{AABB, PrimitiveRef, Vec3A};
+use cycles_core::{PrimitiveRef, Vec3A, AABB};
 
 /// Build a QBVH from triangles and vertex positions.
 pub fn build<'a>(
@@ -42,9 +42,21 @@ pub fn build<'a>(
     let quant_scale = scene_bounds.max - scene_bounds.min;
     // Guard against degenerate scale.
     let quant_scale = Vec3A::new(
-        if quant_scale.x > 0.0 { quant_scale.x } else { 1.0 },
-        if quant_scale.y > 0.0 { quant_scale.y } else { 1.0 },
-        if quant_scale.z > 0.0 { quant_scale.z } else { 1.0 },
+        if quant_scale.x > 0.0 {
+            quant_scale.x
+        } else {
+            1.0
+        },
+        if quant_scale.y > 0.0 {
+            quant_scale.y
+        } else {
+            1.0
+        },
+        if quant_scale.z > 0.0 {
+            quant_scale.z
+        } else {
+            1.0
+        },
     );
 
     // Build primitive refs with their AABBs.
@@ -147,12 +159,8 @@ fn build_recursive<'a>(
     // Split into 4 roughly equal groups.
     let n = sorted.len();
     let group_size = (n + 3) / 4;
-    let mut groups: [Vec<(PrimitiveRef, AABB)>; 4] = [
-        Vec::new(),
-        Vec::new(),
-        Vec::new(),
-        Vec::new(),
-    ];
+    let mut groups: [Vec<(PrimitiveRef, AABB)>; 4] =
+        [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     for (i, entry) in sorted.into_iter().enumerate() {
         let g = i.min(n - 1) / group_size;
         groups[g.min(3)].push(entry);
@@ -164,7 +172,9 @@ fn build_recursive<'a>(
         if group.is_empty() {
             continue;
         }
-        let group_bounds = group.iter().fold(AABB::EMPTY, |acc, (_, aabb)| AABB::union(acc, *aabb));
+        let group_bounds = group
+            .iter()
+            .fold(AABB::EMPTY, |acc, (_, aabb)| AABB::union(acc, *aabb));
         let quantized = quantize_aabb(&group_bounds, quant_min, quant_scale);
         node.children[i].min_x = quantized.0;
         node.children[i].min_y = quantized.1;
@@ -181,8 +191,14 @@ fn build_recursive<'a>(
         } else {
             // Internal child: recurse.
             let child_idx = build_recursive(
-                nodes, primitives, group, vertices, &group_bounds,
-                quant_min, quant_scale, max_prims_per_leaf,
+                nodes,
+                primitives,
+                group,
+                vertices,
+                &group_bounds,
+                quant_min,
+                quant_scale,
+                max_prims_per_leaf,
             );
             node.children[i].index = child_idx & 0x7FFF_FFFF;
         }
@@ -274,11 +290,12 @@ mod tests {
 
     #[test]
     fn quantize_roundtrip() {
-        let aabb = AABB::new(
+        let aabb = AABB::new(Vec3A::new(-1.0, -2.0, -3.0), Vec3A::new(1.0, 2.0, 3.0));
+        let q = quantize_aabb(
+            &aabb,
             Vec3A::new(-1.0, -2.0, -3.0),
-            Vec3A::new(1.0, 2.0, 3.0),
+            Vec3A::new(2.0, 4.0, 6.0),
         );
-        let q = quantize_aabb(&aabb, Vec3A::new(-1.0, -2.0, -3.0), Vec3A::new(2.0, 4.0, 6.0));
         assert_eq!(q.0, 0);
         assert_eq!(q.1, 0);
         assert_eq!(q.2, 0);

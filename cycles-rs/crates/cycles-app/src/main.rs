@@ -12,12 +12,13 @@
 
 use cycles_bvh::BVH;
 use cycles_core::{
-    KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, RayVisibility,
-    build_globals,
+    build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, RayVisibility,
 };
 use cycles_film::Film;
-use cycles_integrator::{IntersectClosest, PathState, PathStateBuffer, PathRayFlag,
-                        ShadeSurface, StageContext, WavefrontIntegrator};
+use cycles_integrator::{
+    IntersectClosest, PathRayFlag, PathState, PathStateBuffer, ShadeSurface, StageContext,
+    WavefrontIntegrator,
+};
 use cycles_kernel::ray_triangle_intersect;
 use cycles_math::Vec3A;
 
@@ -38,8 +39,16 @@ fn main() {
     for &p in &fv {
         vertices.push(p);
     }
-    triangles.push(cycles_bvh::TriangleRef { v: [0, 1, 2], object_id: 0, prim_id: 0 });
-    triangles.push(cycles_bvh::TriangleRef { v: [1, 3, 2], object_id: 0, prim_id: 1 });
+    triangles.push(cycles_bvh::TriangleRef {
+        v: [0, 1, 2],
+        object_id: 0,
+        prim_id: 0,
+    });
+    triangles.push(cycles_bvh::TriangleRef {
+        v: [1, 3, 2],
+        object_id: 0,
+        prim_id: 1,
+    });
 
     // Light quad on the ceiling (z = 10, y = 5).
     let lv = [
@@ -107,7 +116,9 @@ fn main() {
     let mut film = Film::new(image_w, image_h, false);
     let mut integrator = WavefrontIntegrator::new();
     integrator.add_stage(Box::new(IntersectClosest));
-    integrator.add_stage(Box::new(ShadeSurface { surface_program: None }));
+    integrator.add_stage(Box::new(ShadeSurface {
+        surface_program: None,
+    }));
 
     let tile_size = 32u32;
     let tiles = make_tile_grid(image_w, image_h, tile_size);
@@ -159,14 +170,7 @@ fn main() {
                     // Simple shader: white on hit, distance-fogged.
                     let fog = (-t * 0.05).exp().clamp(0.0, 1.0);
                     let color = Vec3A::splat(fog) * Vec3A::new(0.6, 0.7, 0.8);
-                    film.add_sample(
-                        tile.x + lane_x,
-                        tile.y + lane_y,
-                        color,
-                        color,
-                        Vec3A::Z,
-                        t,
-                    );
+                    film.add_sample(tile.x + lane_x, tile.y + lane_y, color, color, Vec3A::Z, t);
                 }
             }
         }

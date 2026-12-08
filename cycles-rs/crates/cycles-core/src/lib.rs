@@ -39,17 +39,16 @@
 extern crate cycles_math;
 
 pub use cycles_math::{
-    FLT_EPSILON, Mat4, Quat, SPECTRUM_CHANNELS, Spectrum, Vec2, Vec3A, Vec4,
-    basis, dual, safe,
+    basis, dual, safe, Mat4, Quat, Spectrum, Vec2, Vec3A, Vec4, FLT_EPSILON, SPECTRUM_CHANNELS,
 };
 
 pub mod aabb;
 pub mod hit;
+pub mod kernel_globals;
 pub mod offset;
 pub mod qbvh_node;
 pub mod ray;
 pub mod shader_data;
-pub mod kernel_globals;
 
 // Re-exports for convenience.
 #[doc(inline)]
@@ -58,11 +57,11 @@ pub use aabb::AABB;
 pub use hit::Hit;
 #[doc(inline)]
 pub use kernel_globals::{
-    BvhNode, Emission, KernelCamera, KernelGlobals, Light, LightId, MeshId,
-    ShaderId, Triangle, Vertex, build_globals,
+    build_globals, BvhNode, Emission, KernelCamera, KernelGlobals, Light, LightId, MeshId,
+    ShaderId, Triangle, Vertex,
 };
 #[doc(inline)]
-pub use offset::{offset_ray, intersection_t_offset, intersection_ray_valid};
+pub use offset::{intersection_ray_valid, intersection_t_offset, offset_ray};
 #[doc(inline)]
 pub use qbvh_node::{PrimitiveRef, QbvhChild, QbvhNode};
 #[doc(inline)]

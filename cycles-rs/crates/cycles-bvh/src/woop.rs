@@ -59,13 +59,7 @@ pub fn triangle_geometric_normal(v0: Vec3A, v1: Vec3A, v2: Vec3A) -> Vec3A {
 ///
 /// Mirrors Cycles' `triangle_interpolate` (`src/kernel/geom/triangle.h`).
 #[inline(always)]
-pub fn triangle_interpolate(
-    f0: Vec3A,
-    f1: Vec3A,
-    f2: Vec3A,
-    u: f32,
-    v: f32,
-) -> Vec3A {
+pub fn triangle_interpolate(f0: Vec3A, f1: Vec3A, f2: Vec3A, u: f32, v: f32) -> Vec3A {
     let w = 1.0 - u - v;
     f0 * w + f1 * u + f2 * v
 }

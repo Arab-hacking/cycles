@@ -73,7 +73,7 @@ pub struct Light {
     pub color: Vec3A,
     /// Power (watts) — for area lights `color * power` gives radiance.
     pub power: f32,
-    pub radius: f32,   // for area / spot lights
+    pub radius: f32, // for area / spot lights
     pub _pad: [f32; 2],
 }
 
@@ -302,10 +302,16 @@ mod tests {
 
     #[test]
     fn build_globals_wires_slices() {
-        let tri = Triangle { v: [0, 1, 2], material_index: 0 };
+        let tri = Triangle {
+            v: [0, 1, 2],
+            material_index: 0,
+        };
         let vert = Vertex { p: Vec3A::ZERO };
         let qnode = QbvhNode::EMPTY;
-        let prim = PrimitiveRef { object_id: 0, prim_id: 0 };
+        let prim = PrimitiveRef {
+            object_id: 0,
+            prim_id: 0,
+        };
         let light = Light {
             position: Vec3A::ZERO,
             color: Vec3A::ONE,

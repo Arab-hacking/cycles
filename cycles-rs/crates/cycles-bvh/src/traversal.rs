@@ -4,9 +4,9 @@
 //! simultaneous slab tests against all 4 child AABBs. Falls back to
 //! scalar `Vec3A` ops when portable SIMD is unavailable.
 
-use crate::{BVH, TriangleRef};
+use crate::{TriangleRef, BVH};
 
-use cycles_core::{AABB, Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility};
+use cycles_core::{Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility, AABB};
 use cycles_kernel::ray_triangle_intersect;
 
 /// Statistics from a traversal (for profiling / adaptive sampling).
@@ -54,9 +54,9 @@ pub fn intersect<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
                     let prim_ref = &bvh.primitives[prim_idx];
                     let tri_idx = find_triangle_index(bvh, prim_ref);
                     if let Some(tri) = tri_idx {
-                        if let Some(hit) = intersect_triangle(
-                            bvh, ray, tri, prim_ref, tmin, closest_t,
-                        ) {
+                        if let Some(hit) =
+                            intersect_triangle(bvh, ray, tri, prim_ref, tmin, closest_t)
+                        {
                             if hit.t < closest_t {
                                 closest_t = hit.t;
                                 closest_hit = Some(hit);
@@ -140,9 +140,9 @@ pub fn intersect_simd<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
 
 /// Find the triangle index for a primitive reference.
 fn find_triangle_index<'a>(bvh: &BVH<'a>, prim_ref: &PrimitiveRef) -> Option<usize> {
-    bvh.triangles.iter().position(|t| {
-        t.object_id == prim_ref.object_id && t.prim_id == prim_ref.prim_id
-    })
+    bvh.triangles
+        .iter()
+        .position(|t| t.object_id == prim_ref.object_id && t.prim_id == prim_ref.prim_id)
 }
 
 /// Intersect a single triangle (Woop watertight via cycles-kernel).
@@ -186,13 +186,7 @@ fn intersect_triangle<'a>(
 }
 
 /// Shadow-ray triangle hit (any hit, no hit record needed).
-fn shadow_triangle_hit(
-    bvh: &BVH,
-    ray: &Ray,
-    tri_idx: usize,
-    tmin: f32,
-    tmax: f32,
-) -> bool {
+fn shadow_triangle_hit(bvh: &BVH, ray: &Ray, tri_idx: usize, tmin: f32, tmax: f32) -> bool {
     let tri = &bvh.triangles[tri_idx];
     let v0 = bvh.vertices[tri.v[0] as usize];
     let v1 = bvh.vertices[tri.v[1] as usize];
@@ -224,7 +218,10 @@ mod tests {
     #[test]
     fn find_triangle_index_works() {
         let bvh = BVH::build(&[], &[], 4);
-        let prim = PrimitiveRef { object_id: 999, prim_id: 999 };
+        let prim = PrimitiveRef {
+            object_id: 999,
+            prim_id: 999,
+        };
         assert!(find_triangle_index(&bvh, &prim).is_none());
     }
 }

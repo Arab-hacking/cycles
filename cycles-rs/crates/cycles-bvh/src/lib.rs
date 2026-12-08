@@ -40,9 +40,7 @@ pub use builder::BVH;
 pub use traversal::TraversalStats;
 pub use woop::woop_triangle_intersect;
 
-use cycles_core::{
-    AABB, Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility,
-};
+use cycles_core::{Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility, AABB};
 use cycles_math::Vec3A;
 
 /// Trait abstracting an acceleration structure. Object-safe so the
