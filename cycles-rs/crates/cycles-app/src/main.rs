@@ -165,18 +165,26 @@ fn main() {
                     // throughput.xyz holds (t, u, v) packed by intersect_closest.
                     let t = f.throughput.x;
                     let _hit_point = f.ray.at(t);
-                    let lane_x = (i % (tile.width as usize)) as u32;
-                    let lane_y = (i / (tile.width as usize)) as u32;
+                    let pixel_index = i / 4; // Four path samples per pixel.
+                    let lane_x = (pixel_index % (tile.width as usize)) as u32;
+                    let lane_y = (pixel_index / (tile.width as usize)) as u32;
                     // Simple shader: white on hit, distance-fogged.
                     let fog = (-t * 0.05).exp().clamp(0.0, 1.0);
                     let color = Vec3A::splat(fog) * Vec3A::new(0.6, 0.7, 0.8);
-                    film.add_sample(tile.x + lane_x, tile.y + lane_y, color, color, Vec3A::Z, t);
+                    assert!(film.add_sample(
+                        tile.x + lane_x,
+                        tile.y + lane_y,
+                        color,
+                        color,
+                        Vec3A::Z,
+                        t,
+                    ));
                 }
             }
         }
     }
 
-    film.commit_pass();
+    film.commit();
 
     // ---- 5. Write PPM ----
     write_ppm(&film, image_w, image_h, "cornell_box.ppm");
@@ -205,14 +213,12 @@ fn make_tile_grid(image_w: u32, image_h: u32, tile_size: u32) -> Vec<cycles_devi
 
 /// Write film as a PPM (binary RGB8).
 fn write_ppm(film: &Film, width: u32, height: u32, path: &str) {
-    let mut ppm = format!("P6\n{} {}\n255\n", width, height);
+    let mut ppm = format!("P6\n{} {}\n255\n", width, height).into_bytes();
     for y in 0..height {
         for x in 0..width {
             let p = film.pixel(x, y).unwrap();
             let c = p.combined.clamp(Vec3A::ZERO, Vec3A::ONE) * 255.0;
-            ppm.push(c.x as u8);
-            ppm.push(c.y as u8);
-            ppm.push(c.z as u8);
+            ppm.extend_from_slice(&[c.x as u8, c.y as u8, c.z as u8]);
         }
     }
     std::fs::write(path, ppm).expect("write PPM");

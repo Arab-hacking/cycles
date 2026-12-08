@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn hit_is_16_byte_aligned() {
-        assert_eq!(std::mem::align_of::<Hit>(), 16);
-        assert_eq!(std::mem::size_of::<Hit>() % 16, 0);
+        assert_eq!(core::mem::align_of::<Hit>(), 16);
+        assert_eq!(core::mem::size_of::<Hit>() % 16, 0);
     }
 }
