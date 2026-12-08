@@ -71,7 +71,80 @@ jobs:
         working-directory: cycles-rs
 
       - name: Run clippy (lints)
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: |
+          set +e
+          cargo clippy --all-targets --all-features --message-format=json -- -D warnings > /tmp/clippy-output.jsonl 2>&1
+          clippy_status=$?
+          set -e
+          if [ "$clippy_status" -ne 0 ]; then
+            cat /tmp/clippy-output.jsonl
+          fi
+          CLIPPY_STATUS="$clippy_status" python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          if os.environ["CLIPPY_STATUS"] == "0":
+              raise SystemExit(0)
+
+          repo_root = Path(subprocess.check_output(
+              ["git", "rev-parse", "--show-toplevel"], text=True
+          ).strip())
+          found_diagnostic = False
+          log = Path("/tmp/clippy-output.jsonl").read_text()
+          for line in log.splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if item.get("reason") != "compiler-message":
+                  continue
+              diagnostic = item.get("message", {})
+              if diagnostic.get("level") not in ("error", "warning"):
+                  continue
+              spans = diagnostic.get("spans", [])
+              span = next((part for part in spans if part.get("is_primary")), None)
+              span = span or (spans[0] if spans else {})
+              file_name = span.get("file_name", "")
+              if file_name:
+                  file_path = Path(file_name).resolve()
+                  try:
+                      file_name = file_path.relative_to(repo_root).as_posix()
+                  except ValueError:
+                      file_name = Path("cycles-rs", file_name).as_posix()
+              message = diagnostic.get("message", "clippy failed")
+              for child in diagnostic.get("children", []):
+                  child_message = child.get("message")
+                  if child_message:
+                      message += "\\n" + child_message
+              message = message[:3000]
+              message = (
+                  message.replace("%", "%25")
+                  .replace("\\r", "%0D")
+                  .replace("\\n", "%0A")
+                  .replace(":", "%3A")
+                  .replace(",", "%2C")
+              )
+              code = diagnostic.get("code") or {}
+              title = f"clippy {code.get('code', diagnostic.get('level', 'error'))}"
+              title = title.replace("%", "%25").replace(":", "%3A").replace(",", "%2C")
+              location = f"file={file_name}," if file_name else ""
+              line_number = span.get("line_start")
+              column = span.get("column_start")
+              if line_number:
+                  location += f"line={line_number},"
+              if column:
+                  location += f"col={column},"
+              print(f"::error {location}title={title}::{message}")
+              found_diagnostic = True
+
+          if not found_diagnostic:
+              fallback = repr(log)[:3000]
+              fallback = fallback.replace("%", "%25").replace(":", "%3A").replace(",", "%2C")
+              print(f"::error title=cargo clippy failed::{fallback}")
+          PY
+          exit "$clippy_status"
         working-directory: cycles-rs
 
       - name: Build release
