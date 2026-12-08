@@ -110,7 +110,7 @@ pub enum RayVisibility {
     VOLUME_SCATTER = 1 << 4,
     SHADOW_OPAQUE = 1 << 5,
     SHADOW_TRANSPARENT = 1 << 6,
-    SHADOW = Self::SHADOW_OPAQUE as u32 | Self::SHADOW_TRANSPARENT as u32,
+    SHADOW = (1 << 5) | (1 << 6),
     RAYCAST = 1 << 7,
 }
 

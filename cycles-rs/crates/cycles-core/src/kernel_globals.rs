@@ -99,6 +99,13 @@ pub struct KernelCamera {
     pub _pad: f32,
 }
 
+const DEFAULT_KERNEL_CAMERA: KernelCamera = KernelCamera {
+    view_matrix: Mat4::IDENTITY,
+    proj_matrix: Mat4::IDENTITY,
+    position: Vec3A::ZERO,
+    _pad: 0.0,
+};
+
 /// The immutable kernel context. Lifetime `'a` ties it to the scene's
 /// compiled buffers, guaranteeing the kernel never sees dangling data.
 ///
@@ -154,7 +161,7 @@ impl<'a> Default for KernelGlobals<'a> {
             primitives: &[],
             lights: &[],
             emissions: &[],
-            camera: &KernelCamera::default(),
+            camera: &DEFAULT_KERNEL_CAMERA,
             svm_bytecode: &[],
             mesh_transforms: &[],
             mesh_inv_transforms: &[],

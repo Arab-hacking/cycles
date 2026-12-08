@@ -54,7 +54,6 @@ const ORIGIN_BIAS: f32 = 1.0 / 32.0;
 #[inline(always)]
 pub fn offset_ray(ray: &mut Ray, ng: Vec3A) {
     let p = ray.p;
-    let d = ray.d;
 
     // Integer-scaled normal offset per component.
     let mut ofs_x = (INT_SCALE * ng.x) as i32;
