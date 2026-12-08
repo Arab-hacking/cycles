@@ -133,8 +133,8 @@ fn build_recursive(
             if i >= 4 {
                 break;
             }
-            let prim_idx = u32::try_from(primitives.len())
-                .expect("QBVH primitive count exceeds u32::MAX");
+            let prim_idx =
+                u32::try_from(primitives.len()).expect("QBVH primitive count exceeds u32::MAX");
             assert!(
                 prim_idx < 0x8000_0000,
                 "QBVH primitive index exceeds 31-bit leaf encoding"
@@ -193,8 +193,8 @@ fn build_recursive(
 
         if group.len() == 1 {
             // Leaf child: single primitive.
-            let prim_idx = u32::try_from(primitives.len())
-                .expect("QBVH primitive count exceeds u32::MAX");
+            let prim_idx =
+                u32::try_from(primitives.len()).expect("QBVH primitive count exceeds u32::MAX");
             assert!(
                 prim_idx < 0x8000_0000,
                 "QBVH primitive index exceeds 31-bit leaf encoding"
