@@ -45,7 +45,7 @@ pub struct Triangle {
 /// A flattened BVH node (4-wide QBVH ready — see `cycles-bvh` stage 2).
 /// 32 bytes: two AABB children (each 16 bytes: min+max Vec3A) + bounds.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct BvhNode {
     /// Child A (min.x, min.y, min.z, escape_index_or_primitive_offset).
     pub child_a_min: Vec3A,
@@ -59,14 +59,14 @@ pub struct BvhNode {
 
 /// Flattened vertex: position only in stage 1 (normals/uv added in stage 2).
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Vertex {
     pub p: Vec3A,
 }
 
 /// A point light source.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Light {
     pub position: Vec3A,
     /// Color (radiance) in linear RGB.
@@ -79,7 +79,7 @@ pub struct Light {
 
 /// Emission shader (background / emissive surface).
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Emission {
     pub color: Vec3A,
     pub strength: f32,
@@ -88,7 +88,7 @@ pub struct Emission {
 
 /// Camera parameters for `init_from_camera` (stage 4).
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct KernelCamera {
     /// World-to-view matrix.
     pub view_matrix: Mat4,

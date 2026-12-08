@@ -13,15 +13,16 @@
 
 use crate::Vec3A;
 
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 
 /// An orthonormal basis `(n, u, v)` where `n` is the surface normal and
 /// `(u, v)` span the tangent plane perpendicular to `n`.
 ///
 /// # Memory layout
 ///
-/// `#[repr(C, align(16))]` so the struct can be passed by value into GPU
-/// buffers and matches Cycles' 16-byte-aligned tangent storage.
+/// `#[repr(C, align(16))]` to match Cycles' 16-byte-aligned tangent storage
+/// and keep SIMD loads aligned. Since `Vec3A` has a padded SIMD lane, pack
+/// this type explicitly before uploading it as raw bytes to a GPU buffer.
 ///
 /// # Construction
 ///
@@ -37,7 +38,7 @@ use bytemuck::{Pod, Zeroable};
 /// For normals close to `(±1, ±1, ±1)` the fallback `(-1, 1, 1) × N` is
 /// used, matching Cycles' second variant of `make_orthonormals`.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct OrthonormalBasis {
     /// Surface normal (unit length).
     pub n: Vec3A,

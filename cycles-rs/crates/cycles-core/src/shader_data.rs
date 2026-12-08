@@ -12,7 +12,7 @@
 
 use crate::{Hit, Mat4, Quat, RayVisibility, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
 
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 
 /// A single BSDF/emission/volume closure accumulated during SVM execution.
 ///
@@ -20,7 +20,7 @@ use bytemuck::{Pod, Zeroable};
 /// the `weight` is stored first so the SVM can quickly test
 /// `weight > CLOSURE_WEIGHT_CUTOFF` before evaluating the closure.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct ShaderClosure {
     /// Closure weight (throughput contribution). Closures with weight
     /// below `CLOSURE_WEIGHT_CUTOFF` are skipped by the integrator.
@@ -56,9 +56,10 @@ impl ShaderClosure {
 ///
 /// # Layout
 ///
-/// `#[repr(C, align(16))]`, `bytemuck::Pod`. The closure pool is inline
+/// `#[repr(C, align(16))]`, `bytemuck::Zeroable`. The closure pool is inline
 /// storage of `MAX_CLOSURES` (64) `ShaderClosure` entries — Cycles'
-/// `closure[MAX_CLOSURE]` — so the SVM never allocates while shading.
+/// `closure[MAX_CLOSURE]` — so the SVM never allocates while shading. Since
+/// the fields contain `Vec3A`, pack the layout explicitly for GPU uploads.
 ///
 /// # L1/L2 optimization notes
 ///
@@ -69,7 +70,7 @@ impl ShaderClosure {
 /// - Differentials (`dP`, `dI`, `du`, `dv`, `dPdu`, `dPdv`) are grouped
 ///   together for texture derivative evaluation.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct ShaderData {
     // ---- Hot: position & normals (cache line 0) ----
     /// Shading point position (world space).

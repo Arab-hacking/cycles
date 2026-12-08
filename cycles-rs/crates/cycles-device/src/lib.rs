@@ -304,8 +304,8 @@ pub struct OidnFilter(pub usize);
 
 /// OpenImageDenoise interface. The actual `libOpenImageDenoise.so` binding
 /// is intentionally left as a skeleton — Stage 5 wires the FFI here; the
-/// safe Rust wrapper guarantees buffer alignment (`bytemuck::Pod`) before
-/// any `unsafe` FFI call.
+/// FFI adapter will pack `Vec3A` data into a POD-compatible buffer before
+/// making any `unsafe` call.
 pub struct OidnDenoiser {
     pub device: OidnDevice,
     pub filter: OidnFilter,
@@ -334,9 +334,8 @@ impl OidnDenoiser {
     /// Denoise a film in place using the accumulated albedo + normal
     /// passes. Returns `false` if denoising is unavailable.
     ///
-    /// # Safety
-    /// The caller must ensure `film` buffers outlive this call and that
-    /// `FilmPixel` is `Pod` (guaranteed by `#[repr(C)]` + `bytemuck`).
+    /// The FFI implementation must pack `FilmPixel` into a POD-compatible
+    /// buffer before passing its bytes to OIDN.
     pub fn denoise(&mut self, _film: &Film) -> bool {
         if !self.initialized {
             return false;

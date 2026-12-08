@@ -7,8 +7,9 @@
 //!
 //! ## Design summary
 //!
-//! - All primitives are `#[repr(C, align(16))]` + `bytemuck::{Pod, Zeroable}`
-//!   so they can be copied verbatim into device (GPU) buffers.
+//! - Scalar-only records derive `bytemuck::{Pod, Zeroable}`. Structures that
+//!   contain `Vec3A` are `Zeroable` but not `Pod`, since glam does not guarantee
+//!   its extra SIMD lane as part of the logical value; pack these for GPU upload.
 //! - `Ray` and `DifferentialRay` are flat value types with optional
 //!   differentials stored `Option<>` — no heap allocation, no `Arc<Mutex<T>>`.
 //! - `Hit` is the Rust analog of Cycles' `Intersection` (`t, u, v, prim,
@@ -25,8 +26,9 @@
 //!
 //! ## `unsafe`
 //!
-//! None in this crate. All layout is guaranteed by `#[repr(C)]` + `bytemuck`
-//! derives; alignment is enforced by the type system.
+//! None in this crate. `bytemuck::Pod` derives are limited to types whose
+//! fields have no padding; records containing `Vec3A` require explicit packing
+//! before raw-byte upload.
 
 #![no_std]
 #![deny(missing_docs)]

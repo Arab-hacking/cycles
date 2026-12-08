@@ -7,7 +7,7 @@
 
 use crate::{PrimitiveType, RayVisibility, Vec3A};
 
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 
 /// The result of a ray–primitive intersection test.
 ///
@@ -25,7 +25,7 @@ use bytemuck::{Pod, Zeroable};
 /// plain value type (no heap, no pointers) so it can live in SoA hit
 /// buffers and be passed by value through the wavefront stages.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Hit {
     /// Hit distance along the ray (`t`). `f32::MAX` means "no hit".
     pub t: f32,

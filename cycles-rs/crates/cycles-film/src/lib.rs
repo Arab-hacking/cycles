@@ -52,10 +52,11 @@ pub enum Aov {
 
 /// A single film pixel: one `Vec3A` value per enabled AOV plus sample count.
 ///
-/// `#[repr(C, align(16))]`, `bytemuck::Pod` — uploadable straight to a GPU
-/// denoiser or display buffer.
+/// `#[repr(C, align(16))]` and `bytemuck::Zeroable`. Because `Vec3A` has a
+/// padded SIMD lane, pack this pixel explicitly before uploading raw bytes to
+/// a GPU denoiser or display buffer.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Copy, Clone, Debug, bytemuck::Zeroable)]
 pub struct FilmPixel {
     /// Accumulated radiance (running sum before divide by sample_count).
     pub combined: Vec3A,

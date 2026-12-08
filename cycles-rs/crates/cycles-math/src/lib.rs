@@ -5,8 +5,8 @@
 //! This crate ports the core of Blender Cycles' [`src/util/math*.h`]
 //! (and parts of `src/kernel/util/`) to idiomatic, `no_std`-compatible Rust.
 //! It is built on [`glam`](https://crates.io/crates/glam) (`Vec3A`, `Mat4`,
-//! `Quat`) as the SIMD backbone, with `bytemuck::{Pod, Zeroable}` derived on
-//! every hot struct so they can be uploaded directly to GPU buffers.
+//! `Quat`) as the SIMD backbone. `bytemuck::Pod` is derived only for layouts
+//! without padding; `Vec3A`-containing types require explicit GPU packing.
 //!
 //! ## Mapping to Blender Cycles C++
 //!
@@ -25,8 +25,8 @@
 //! ## `unsafe`
 //!
 //! None. This crate is 100 % safe Rust; all math is pure functions over
-//! value types. `bytemuck::Pod` / `Zeroable` derives are sound because all
-//! fields are `Copy` plain-old-data (`f32` / `Vec3A` / `Vec4` / `Mat4`).
+//! value types. `bytemuck::Pod` derives are used only where the field layout
+//! has no padding; glam's `Vec3A` is not `Pod` and needs explicit GPU packing.
 
 #![no_std]
 #![deny(missing_docs)]
@@ -36,8 +36,6 @@
 #![allow(clippy::missing_panics_doc)]
 
 extern crate alloc;
-
-use bytemuck::{Pod, Zeroable};
 
 pub mod basis;
 pub mod dual;

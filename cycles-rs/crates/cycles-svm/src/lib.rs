@@ -22,8 +22,9 @@
 //! | `ccl_global KernelGlobals *kg` | `&cycles_core::KernelGlobals<'_>` |
 //!
 //! ## `unsafe`
-//! None in public code. All stack bounds are checked; `#[repr(C)]` types
-//! are `Pod` for GPU upload.
+//! None in public code. All stack bounds are checked; POD-compatible
+//! instruction and socket records derive `bytemuck::Pod`. Closure records
+//! containing `Vec3A` are packed explicitly for raw GPU transfer.
 
 #![no_std]
 #![deny(missing_docs)]
@@ -205,7 +206,7 @@ pub const CLOSURE_WEIGHT_CUTOFF: f32 = cycles_core::CLOSURE_WEIGHT_CUTOFF;
 /// the `weight` is stored first so the SVM can quickly test
 /// `weight > CLOSURE_WEIGHT_CUTOFF` before evaluating the closure.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Copy, Clone, Debug, bytemuck::Zeroable)]
 pub struct Closure {
     /// Closure weight (throughput contribution, linear RGB).
     pub weight: Vec3A,
@@ -952,7 +953,6 @@ mod tests {
     fn types_are_pod() {
         fn assert_pod<T: bytemuck::Pod + bytemuck::Zeroable>() {}
         assert_pod::<SvmInstruction>();
-        assert_pod::<Closure>();
         assert_pod::<ShaderSocket>();
     }
 }

@@ -5,14 +5,14 @@
 
 use crate::Vec3A;
 
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 
 /// Axis-aligned bounding box, 16-byte aligned.
 ///
 /// `min` and `max` are inclusive bounds. An empty box has `min > max`
 /// component-wise and is rejected by intersection tests.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct AABB {
     pub min: Vec3A,
     pub max: Vec3A,

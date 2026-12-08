@@ -55,11 +55,11 @@ impl RaySelfPrimitives {
 ///
 /// # Layout
 ///
-/// `#[repr(C, align(16))]` with `bytemuck::Pod` — the struct can be copied
-/// straight into a GPU `StorageBuffer` or CPU SIMD array without
-/// reinterpretation.
+/// `#[repr(C, align(16))]` for SIMD alignment. Because `Vec3A` contains a
+/// padded SIMD lane, `Ray` is not `bytemuck::Pod`; pack its fields explicitly
+/// before uploading raw bytes to a GPU buffer.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct Ray {
     /// Ray origin (world space).
     pub p: Vec3A,
@@ -155,7 +155,7 @@ impl Ray {
 /// shadow rays do not need them — storing `None` avoids the 48-byte payload
 /// when unused.
 #[repr(C, align(16))]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, Zeroable)]
 pub struct DifferentialRay {
     /// Base ray.
     pub ray: Ray,
