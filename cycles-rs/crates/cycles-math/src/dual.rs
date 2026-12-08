@@ -15,7 +15,6 @@
 //! ## `unsafe`
 //! None — pure value types, all `Copy`.
 
-use bytemuck::{Pod, Zeroable};
 use glam::Vec3A;
 
 /// A dual number `val + dx * ε` with `ε² = 0`.
@@ -24,7 +23,7 @@ use glam::Vec3A;
 /// Cycles specializes `dual` for `float, float2, float3, float4, Quaternion`;
 /// here we support `f32` and `Vec3A` (the hot cases for texture gradients).
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug)]
 pub struct Dual1<T> {
     pub val: T,
     pub dx: T,
@@ -168,7 +167,7 @@ impl<T: Dual1Arithmetic> std::ops::Div for Dual1<T> {
 /// Used for 2D texture gradients (`dPdx`, `dPdy`) in Cycles' dual-number
 /// texture differentiation.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug)]
 pub struct Dual2<T> {
     pub val: T,
     pub dx: T,

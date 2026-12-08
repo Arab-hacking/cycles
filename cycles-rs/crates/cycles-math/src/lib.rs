@@ -38,7 +38,6 @@
 extern crate alloc;
 
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3A;
 
 pub mod basis;
 pub mod dual;
