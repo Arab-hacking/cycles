@@ -35,9 +35,9 @@
 
 extern crate alloc;
 
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 
-use cycles_film::{blackman_harris_2d, Film, FilmPixel};
+use cycles_film::Film;
 use cycles_math::Vec3A;
 
 // ---------------------------------------------------------------------------
@@ -126,25 +126,25 @@ impl TileGrid {
 pub trait TileDispatcher: Send + Sync {
     /// Dispatch `tiles` for rendering. `render_tile` is called once per
     /// tile on the dispatching thread/queue.
-    fn dispatch<F>(&self, tiles: &[Tile], mut render_tile: F)
+    fn dispatch<F>(&self, tiles: &[Tile], render_tile: F)
     where
-        F: FnMut(Tile) + Send + Sync;
+        F: Fn(Tile) + Send + Sync;
 }
 
 /// CPU tile dispatcher using `rayon` for parallel execution.
 pub struct CpuTileDispatcher;
 
 impl TileDispatcher for CpuTileDispatcher {
-    fn dispatch<F>(&self, tiles: &[Tile], mut render_tile: F)
+    fn dispatch<F>(&self, tiles: &[Tile], render_tile: F)
     where
-        F: FnMut(Tile) + Send + Sync,
+        F: Fn(Tile) + Send + Sync,
     {
-        #[cfg(feature = "rayon")]
+        #[cfg(feature = "parallel")]
         {
-            use rayon::iter::{IndexedParallelIterator, ParallelIterator};
+            use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
             tiles.par_iter().for_each(|&t| render_tile(t));
         }
-        #[cfg(not(feature = "rayon"))]
+        #[cfg(not(feature = "parallel"))]
         {
             for &t in tiles {
                 render_tile(t);
@@ -328,7 +328,8 @@ impl OidnDenoiser {
         // Skeleton: real implementation calls `oidnNewDevice` etc. via FFI.
         // Kept `false` so the crate compiles without the OIDN shared lib.
         let _ = (&self.device, &self.filter);
-        self.initialized = false
+        self.initialized = false;
+        false
     }
 
     /// Denoise a film in place using the accumulated albedo + normal
@@ -409,6 +410,8 @@ impl Default for RenderDevice {
 mod tests {
     use super::*;
 
+    use core::sync::atomic::{AtomicUsize, Ordering};
+
     #[test]
     fn tile_grid_covers_image() {
         let grid = TileGrid::new(200, 100, 64);
@@ -469,11 +472,13 @@ mod tests {
     }
 
     #[test]
-    fn cpu_dispatcher_runs_serial_fallback() {
+    fn cpu_dispatcher_runs_all_tiles() {
         let disp = CpuTileDispatcher;
         let tiles = vec![Tile::new(0, 0, 4, 4), Tile::new(4, 0, 4, 4)];
-        let mut count = 0usize;
-        disp.dispatch(&tiles, |_| count += 1);
-        assert_eq!(count, 2);
+        let count = AtomicUsize::new(0);
+        disp.dispatch(&tiles, |_| {
+            count.fetch_add(1, Ordering::Relaxed);
+        });
+        assert_eq!(count.load(Ordering::Relaxed), 2);
     }
 }
