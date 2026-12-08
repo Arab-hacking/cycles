@@ -700,26 +700,14 @@ mod tests {
     #[test]
     fn path_state_buffer_compact_removes_inactive() {
         let mut buf = PathStateBuffer::new(4);
-        let mut first = PathState::new(Ray::new(
-            Vec3A::ZERO,
-            Vec3A::Z,
-            0.0,
-            f32::MAX,
-            0.0,
-        ));
+        let mut first = PathState::new(Ray::new(Vec3A::ZERO, Vec3A::Z, 0.0, f32::MAX, 0.0));
         first.hit.prim = 10;
         buf.push(first);
         buf.push(PathState {
             active: false,
             ..PathState::default()
         });
-        let mut third = PathState::new(Ray::new(
-            Vec3A::ZERO,
-            Vec3A::Z,
-            0.0,
-            f32::MAX,
-            0.0,
-        ));
+        let mut third = PathState::new(Ray::new(Vec3A::ZERO, Vec3A::Z, 0.0, f32::MAX, 0.0));
         third.hit.prim = 12;
         buf.push(third);
 
