@@ -8,7 +8,7 @@
 //! - `TileDispatcher` trait + CPU (rayon-based) implementation
 //! - `AdaptiveSampler` — variance-based adaptive sampling (even/odd
 //!   sample comparison, Cycles' adaptive sampling)
-//! - `OidnDenoiser` — OpenImageDenoise interface skeleton (FFI-safe)
+//! - `OidnDenoiser` — `OpenImageDenoise` interface skeleton (FFI-safe)
 //! - `RenderDevice` — ties film, dispatcher, integrator into a render
 //!   session
 //!
@@ -18,7 +18,7 @@
 //! | `src/device/device.cpp` / `Device` | `RenderDevice` |
 //! | `src/kernel/device/cpu/` tile dispatch | `CpuTileDispatcher` |
 //! | Adaptive sampling (even/odd variance) | `AdaptiveSampler` |
-//! | OpenImageDenoise (`oidn`) | `OidnDenoiser` |
+//! | `OpenImageDenoise` (`oidn`) | `OidnDenoiser` |
 //! | `ccl_global KernelDevice *kg` | `&RenderDevice` |
 //!
 //! ## `unsafe`
@@ -48,13 +48,19 @@ use cycles_math::Vec3A;
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Tile {
+    /// Horizontal origin in image pixels.
     pub x: u32,
+    /// Vertical origin in image pixels.
     pub y: u32,
+    /// Tile width in pixels.
     pub width: u32,
+    /// Tile height in pixels.
     pub height: u32,
 }
 
 impl Tile {
+    /// Create a tile at `(x, y)` with the given dimensions.
+    #[must_use]
     pub const fn new(x: u32, y: u32, width: u32, height: u32) -> Self {
         Self {
             x,
@@ -64,6 +70,8 @@ impl Tile {
         }
     }
 
+    /// Return the number of pixels covered by the tile.
+    #[must_use]
     pub fn area(&self) -> u32 {
         self.width * self.height
     }
@@ -72,13 +80,19 @@ impl Tile {
 /// Regular screen-space tile grid. Covers the full image with
 /// `tile_size`×`tile_size` tiles (last row/column may be smaller).
 pub struct TileGrid {
+    /// Tiles covering the image in row-major order.
     pub tiles: Vec<Tile>,
+    /// Maximum width and height of a tile.
     pub tile_size: u32,
+    /// Image width in pixels.
     pub image_w: u32,
+    /// Image height in pixels.
     pub image_h: u32,
 }
 
 impl TileGrid {
+    /// Divide an image into tiles no larger than `tile_size`.
+    #[must_use]
     pub fn new(image_w: u32, image_h: u32, tile_size: u32) -> Self {
         let mut tiles = Vec::new();
         let mut y = 0;
@@ -108,11 +122,23 @@ impl TileGrid {
         }
     }
 
+    /// Return the number of tiles in the grid.
+    #[must_use]
     pub fn tile_count(&self) -> usize {
         self.tiles.len()
     }
 
+    /// Iterate over the tiles in row-major order.
     pub fn iter(&self) -> core::slice::Iter<'_, Tile> {
+        self.tiles.iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a TileGrid {
+    type Item = &'a Tile;
+    type IntoIter = core::slice::Iter<'a, Tile>;
+
+    fn into_iter(self) -> Self::IntoIter {
         self.tiles.iter()
     }
 }
@@ -167,10 +193,12 @@ impl Default for CpuTileDispatcher {
 /// `adaptive_sampling`. Tracks even/odd sample sums per pixel and stops
 /// sampling a pixel when the estimated variance falls below a threshold.
 ///
-/// State is stored per-pixel in flat `Vec` arrays (SoA), matching the
+/// State is stored per-pixel in flat `Vec` arrays (`SoA`), matching the
 /// DOD principle.
 pub struct AdaptiveSampler {
+    /// Image width in pixels.
     pub width: u32,
+    /// Image height in pixels.
     pub height: u32,
     /// Threshold: stop when estimated standard deviation < this (0.0 =
     /// disabled / always full samples).
@@ -190,6 +218,8 @@ pub struct AdaptiveSampler {
 }
 
 impl AdaptiveSampler {
+    /// Create an adaptive sampler for an image of the given dimensions.
+    #[must_use]
     pub fn new(width: u32, height: u32) -> Self {
         let npix = (width as usize) * (height as usize);
         Self {
@@ -218,6 +248,9 @@ impl AdaptiveSampler {
     ///
     /// Returns `Some(false)` when the pixel can stop, `Some(true)` when it
     /// must continue, `None` if out of bounds.
+    // The single-precision radiance means use f32 sample counts.
+    #[allow(clippy::cast_precision_loss)]
+    #[must_use]
     pub fn add_sample(
         &mut self,
         x: u32,
@@ -231,7 +264,7 @@ impl AdaptiveSampler {
             return Some(false);
         }
 
-        if sample_index % 2 == 0 {
+        if sample_index & 1 == 0 {
             self.even_sum[idx] += radiance;
             self.even_count[idx] += 1;
         } else {
@@ -245,18 +278,19 @@ impl AdaptiveSampler {
 
         // Estimate variance from even/odd means:
         // mean_diff = |even_mean - odd_mean| / sqrt(2) (approx std dev).
-        let ec = self.even_count[idx] as f32;
-        let oc = self.odd_count[idx] as f32;
-        if ec == 0.0 || oc == 0.0 {
+        let even_count = self.even_count[idx];
+        let odd_count = self.odd_count[idx];
+        if even_count == 0 || odd_count == 0 {
             return Some(true);
         }
-        let even_mean = self.even_sum[idx] / ec;
-        let odd_mean = self.odd_sum[idx] / oc;
+        let even_mean = self.even_sum[idx] / even_count as f32;
+        let odd_mean = self.odd_sum[idx] / odd_count as f32;
         let diff = (even_mean - odd_mean).length() / 2.0_f32.sqrt();
         Some(diff > self.threshold)
     }
 
     /// Whether pixel `(x, y)` has reached its sample cap.
+    #[must_use]
     pub fn is_done(&self, x: u32, y: u32) -> bool {
         let idx = match self.index(x, y) {
             Some(i) => i,
@@ -295,24 +329,35 @@ impl Default for AdaptiveSampler {
 /// Handle to an OIDN denoiser device (opaque, FFI-safe).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct OidnDevice(pub usize);
+pub struct OidnDevice(
+    /// Opaque device handle value.
+    pub usize,
+);
 
 /// Handle to an OIDN denoiser filter (opaque, FFI-safe).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct OidnFilter(pub usize);
+pub struct OidnFilter(
+    /// Opaque filter handle value.
+    pub usize,
+);
 
-/// OpenImageDenoise interface. The actual `libOpenImageDenoise.so` binding
+/// `OpenImageDenoise` interface. The actual `libOpenImageDenoise.so` binding
 /// is intentionally left as a skeleton — Stage 5 wires the FFI here; the
 /// FFI adapter will pack `Vec3A` data into a POD-compatible buffer before
 /// making any `unsafe` call.
 pub struct OidnDenoiser {
+    /// OIDN device handle.
     pub device: OidnDevice,
+    /// OIDN filter handle.
     pub filter: OidnFilter,
+    /// Whether the device and filter have been initialized.
     pub initialized: bool,
 }
 
 impl OidnDenoiser {
+    /// Create an uninitialized denoiser handle.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             device: OidnDevice(0),
@@ -324,6 +369,7 @@ impl OidnDenoiser {
     /// Initialize OIDN (loads `libOpenImageDenoise`, creates device +
     /// filter). Returns `false` if the library is unavailable — rendering
     /// continues without denoising.
+    #[must_use]
     pub fn init(&mut self) -> bool {
         // Skeleton: real implementation calls `oidnNewDevice` etc. via FFI.
         // Kept `false` so the crate compiles without the OIDN shared lib.
@@ -337,6 +383,7 @@ impl OidnDenoiser {
     ///
     /// The FFI implementation must pack `FilmPixel` into a POD-compatible
     /// buffer before passing its bytes to OIDN.
+    #[must_use]
     pub fn denoise(&mut self, _film: &Film) -> bool {
         if !self.initialized {
             return false;
@@ -360,14 +407,21 @@ impl Default for OidnDenoiser {
 /// The render device: owns the film, tile dispatcher, adaptive sampler
 /// and denoiser. Drives one render session.
 pub struct RenderDevice {
+    /// Accumulated output film.
     pub film: Film,
+    /// Tile dispatcher used for rendering.
     pub dispatcher: CpuTileDispatcher,
+    /// Per-pixel adaptive sampling state.
     pub adaptive: AdaptiveSampler,
+    /// Denoiser interface and state.
     pub denoiser: OidnDenoiser,
+    /// Maximum tile dimension in pixels.
     pub tile_size: u32,
 }
 
 impl RenderDevice {
+    /// Create a render device for the given resolution and options.
+    #[must_use]
     pub fn new(width: u32, height: u32, tile_size: u32, denoising: bool) -> Self {
         Self {
             film: Film::new(width, height, denoising),
@@ -379,6 +433,7 @@ impl RenderDevice {
     }
 
     /// Generate the tile grid for the current resolution.
+    #[must_use]
     pub fn tile_grid(&self) -> TileGrid {
         TileGrid::new(self.film.width, self.film.height, self.tile_size)
     }
@@ -395,6 +450,7 @@ impl RenderDevice {
     }
 
     /// Run denoising on the committed film (if enabled and available).
+    #[must_use]
     pub fn denoise(&mut self) -> bool {
         self.denoiser.denoise(&self.film)
     }
