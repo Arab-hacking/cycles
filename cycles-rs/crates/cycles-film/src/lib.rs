@@ -68,7 +68,7 @@ pub enum Aov {
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, bytemuck::Zeroable)]
 pub struct FilmPixel {
-    /// Accumulated radiance (running sum before divide by sample_count).
+    /// Accumulated radiance (running sum before dividing by `sample_count`).
     pub combined: Vec3A,
     /// Albedo (surface color, no lighting) for denoising.
     pub albedo: Vec3A,

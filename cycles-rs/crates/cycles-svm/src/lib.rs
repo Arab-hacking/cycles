@@ -445,18 +445,24 @@ impl ClosurePool {
     #[inline(always)]
     pub fn total_emission(&self) -> Vec3A {
         let mut sum = Vec3A::ZERO;
-        for i in 0..self.len as usize {
-            let e = self.entries[i];
+        for closure in self.entries.iter().take(self.len as usize) {
             // Emission-like types: none-handle here; caller filters by type.
-            let _ = e;
-            sum += e.weight;
+            sum += closure.weight;
         }
         sum
     }
 
     /// Iterate over all significant closures in the pool.
-    #[must_use]
     pub fn iter(&self) -> core::slice::Iter<'_, Closure> {
+        self.entries[..self.len as usize].iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a ClosurePool {
+    type Item = &'a Closure;
+    type IntoIter = core::slice::Iter<'a, Closure>;
+
+    fn into_iter(self) -> Self::IntoIter {
         self.entries[..self.len as usize].iter()
     }
 }
@@ -469,7 +475,7 @@ impl ClosurePool {
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct ShaderSocket {
-    /// Socket value (f32 or first component of Vec3A).
+    /// Socket value (`f32` or the first component of `Vec3A`).
     pub value: f32,
     /// Default value.
     pub default_value: f32,
@@ -535,7 +541,7 @@ impl SocketPool {
             return false;
         }
         self.sockets[index as usize].value = value;
-        self.len = self.len.max(index as u32 + 1);
+        self.len = self.len.max(u32::from(index) + 1);
         true
     }
 }
@@ -625,6 +631,8 @@ impl SvmVm {
     ///
     /// This is the main shader-evaluation entry point called by the
     /// integrator's `shade_surface` stage.
+    // Keep opcode dispatch together; `Eq` uses exact IEEE-754 comparison.
+    #[allow(clippy::float_cmp, clippy::too_many_lines)]
     #[must_use]
     pub fn execute(
         &mut self,
@@ -733,7 +741,7 @@ impl SvmVm {
                     let cond = self.stack.pop().unwrap_or(0.0);
                     let b = self.stack.pop().unwrap_or(0.0);
                     let a = self.stack.pop().unwrap_or(0.0);
-                    if !self.stack.push(if cond != 0.0 { a } else { b }) {
+                    if !self.stack.push(if cond == 0.0 { b } else { a }) {
                         return false;
                     }
                 }
@@ -753,7 +761,7 @@ impl SvmVm {
                     }
                 }
                 Some(SvmOpcode::MisWeight) => {
-                    let scale = inst.operand_a() as f32 / 255.0;
+                    let scale = f32::from(inst.operand_a()) / 255.0;
                     let _ = scale; // applied to the last closure weight by
                                    // the integrator's MIS pass.
                 }
