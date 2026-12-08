@@ -80,6 +80,7 @@ pub use shader_data::ShaderData;
 /// Type of a traced primitive, matching Cycles' `enum PrimitiveType`.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
+#[allow(non_camel_case_types)] // Preserve the upstream Cycles identifiers.
 pub enum PrimitiveType {
     PRIMITIVE_NONE = 0,
     PRIMITIVE_TRIANGLE = 1,
