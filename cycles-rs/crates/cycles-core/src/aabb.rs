@@ -103,7 +103,7 @@ impl AABB {
             }
             tmin = tmin.max(t1);
             tmax = tmax.min(t2);
-            if tmax <= tmin {
+            if tmax < tmin {
                 return None;
             }
         }
@@ -152,6 +152,21 @@ mod tests {
         let hit = box1.ray_intersect(&ray).expect("should hit");
         assert!((hit.0 - 4.0).abs() < f32::EPSILON);
         assert!((hit.1 - 6.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn aabb_ray_intersect_zero_thickness_hit() {
+        let flat_box = AABB::new(Vec3A::new(-1.0, -1.0, 0.0), Vec3A::new(1.0, 1.0, 0.0));
+        let ray = crate::Ray::new(
+            Vec3A::new(0.0, 0.0, -1.0),
+            Vec3A::new(0.0, 0.0, 1.0),
+            0.0,
+            100.0,
+            0.0,
+        );
+        let hit = flat_box.ray_intersect(&ray).expect("should hit flat box");
+        assert!((hit.0 - 1.0).abs() < f32::EPSILON);
+        assert!((hit.1 - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]
