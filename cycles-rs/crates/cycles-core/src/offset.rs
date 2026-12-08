@@ -147,6 +147,7 @@ fn nextafterf(x: f32, y: f32) -> f32 {
 /// float intersection_t_offset(const float t) {
 ///     return (t == 0.0f) ? FLT_MIN : nextafterf(t, FLT_MAX);
 /// }
+#[must_use]
 #[inline(always)]
 pub fn intersection_t_offset(t: f32) -> f32 {
     if t == 0.0 {
@@ -159,6 +160,7 @@ pub fn intersection_t_offset(t: f32) -> f32 {
 /// Validate that a ray is safe to traverse (finite origin/direction,
 /// non-zero direction, valid t-range). Mirrors Cycles'
 /// `intersection_ray_valid`.
+#[must_use]
 #[inline(always)]
 pub fn intersection_ray_valid(ray: &Ray) -> bool {
     ray.p.x.is_finite()

@@ -80,6 +80,7 @@ pub struct Ray {
 
 impl Ray {
     /// Create a new ray with full self-primitive tracking.
+    #[must_use]
     #[inline(always)]
     pub fn new(p: Vec3A, d: Vec3A, tmin: f32, tmax: f32, time: f32) -> Self {
         Self {
@@ -96,6 +97,7 @@ impl Ray {
     /// Create a ray that is aware of the primitive/object it spawns from,
     /// enabling self-intersection skip in [`crate::kernel_globals`]-driven
     /// intersection.
+    #[must_use]
     #[inline(always)]
     pub fn from_primitive(
         p: Vec3A,
@@ -123,6 +125,7 @@ impl Ray {
     }
 
     /// Point at distance `t` along the ray: `P + t * D`.
+    #[must_use]
     #[inline(always)]
     pub fn at(&self, t: f32) -> Vec3A {
         self.p + self.d * t
@@ -132,6 +135,7 @@ impl Ray {
     /// direction, `tmin < tmax`).
     ///
     /// Mirrors Cycles' `intersection_ray_valid`.
+    #[must_use]
     #[inline(always)]
     pub fn is_valid(&self) -> bool {
         self.p.x.is_finite()
@@ -167,6 +171,7 @@ pub struct DifferentialRay {
 
 impl DifferentialRay {
     /// Create a differential ray from a base ray plus differentials.
+    #[must_use]
     #[inline(always)]
     pub fn new(ray: Ray, d_p: Vec3A, d_d: Vec3A) -> Self {
         Self { ray, d_p, d_d }
@@ -175,6 +180,7 @@ impl DifferentialRay {
     /// Compact cone-tracing representation: `dP + t * dD` (Cycles'
     /// `differential_transfer_compact`). Returns the cone radius at
     /// distance `t` along the ray.
+    #[must_use]
     #[inline(always)]
     pub fn compact_radius(&self, t: f32) -> f32 {
         // |dP + t * dD| — the footprint radius at distance t.
@@ -185,6 +191,7 @@ impl DifferentialRay {
     /// Reconstruct full differentials from the compact representation at a
     /// hit point using an orthonormal basis (Cycles'
     /// `differential_from_compact`).
+    #[must_use]
     #[inline(always)]
     pub fn from_compact(n: Vec3A, cone: Vec3A) -> (Vec3A, Vec3A) {
         // Build a basis around the normal and decompose the cone vector.

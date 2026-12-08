@@ -36,6 +36,7 @@ pub struct ShaderClosure {
 }
 
 impl ShaderClosure {
+    #[must_use]
     pub const fn none() -> Self {
         Self {
             weight: Vec3A::ZERO,
@@ -46,6 +47,7 @@ impl ShaderClosure {
         }
     }
 
+    #[must_use]
     #[inline(always)]
     pub fn is_significant(&self) -> bool {
         self.weight.length_squared() > CLOSURE_WEIGHT_CUTOFF * CLOSURE_WEIGHT_CUTOFF
@@ -141,6 +143,7 @@ pub struct ShaderData {
 
 impl ShaderData {
     /// Create empty `ShaderData` with no closures.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             p: Vec3A::ZERO,
@@ -207,6 +210,7 @@ impl ShaderData {
 
     /// Add a closure to the pool, returning `false` if the pool is full.
     /// Mirrors Cycles' `closure_alloc` / `closure_setup` weight check.
+    #[must_use]
     #[inline(always)]
     pub fn add_closure(&mut self, closure: ShaderClosure) -> bool {
         if self.num_closure == 0 {
@@ -225,6 +229,7 @@ impl ShaderData {
     }
 
     /// Total emission weight accumulated (background + emissive closures).
+    #[must_use]
     #[inline(always)]
     pub fn total_emission(&self) -> Vec3A {
         self.closure_emission_background

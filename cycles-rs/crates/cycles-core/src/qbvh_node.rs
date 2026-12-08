@@ -1,9 +1,9 @@
 //! QBVH node layout — 64-byte cache-line-aligned 4-wide BVH node.
 //!
 //! Each node stores 4 children. Every child is 16 bytes:
-//!   - 6 × u16 quantized AABB bounds (min_x, min_y, min_z, max_x, max_y, max_z)
-//!   - u32 child reference: bit 31 = 1 → primitive index, 0 → node index,
-//!     u32::MAX → empty child
+//!   - 6 × `u16` quantized `AABB` bounds (`min_x`, `min_y`, `min_z`, `max_x`, `max_y`, `max_z`)
+//!   - `u32` child reference: bit 31 = 1 → primitive index, 0 → node index,
+//!     `u32::MAX` → empty child
 //!
 //! Quantization is relative to the scene's AABB (stored in `BVH`, not here)
 //! using 16-bit fixed point. This keeps a full node in exactly 64 bytes,
@@ -64,30 +64,35 @@ impl QbvhChild {
     };
 
     /// Whether this child is empty (no subtree / no primitive).
+    #[must_use]
     #[inline(always)]
     pub fn is_empty(&self) -> bool {
         self.index == u32::MAX
     }
 
     /// Whether this child references a primitive (leaf) vs a sub-node.
+    #[must_use]
     #[inline(always)]
     pub fn is_leaf(&self) -> bool {
         self.index & 0x8000_0000 != 0
     }
 
     /// Primitive index (valid when `is_leaf()`).
+    #[must_use]
     #[inline(always)]
     pub fn prim_index(&self) -> u32 {
         self.index & 0x7FFF_FFFF
     }
 
     /// Node index (valid when `!is_leaf()`).
+    #[must_use]
     #[inline(always)]
     pub fn node_index(&self) -> u32 {
         self.index & 0x7FFF_FFFF
     }
 
     /// Make a leaf child pointing to primitive `prim`.
+    #[must_use]
     #[inline(always)]
     pub fn leaf(prim: u32) -> Self {
         Self {
@@ -102,6 +107,7 @@ impl QbvhChild {
     }
 
     /// Make an internal child pointing to node `node`.
+    #[must_use]
     #[inline(always)]
     pub fn internal(node: u32) -> Self {
         Self {
@@ -124,6 +130,7 @@ impl QbvhNode {
 
     /// Dequantize child `i`'s AABB using scene bounds `scene_min`/`scene_max`
     /// and 16-bit fixed-point scale.
+    #[must_use]
     #[inline(always)]
     pub fn child_aabb(&self, i: usize, scene_min: Vec3A, scene_max: Vec3A) -> AABB {
         debug_assert!(i < 4);
