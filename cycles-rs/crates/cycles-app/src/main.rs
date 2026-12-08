@@ -149,9 +149,8 @@ fn main() {
         for i in 0..buffer.len() {
             if let Some(f) = buffer.get(i) {
                 if *f.active {
-                    // throughput.xyz holds (t, u, v) packed by intersect_closest.
-                    let t = f.throughput.x;
-                    let _hit_point = f.ray.at(t);
+                    // Intersection data is carried separately from throughput.
+                    let t = f.hit.t;
                     let pixel_index = i / 4; // Four path samples per pixel.
                     let lane_x = (pixel_index % (tile.width as usize)) as u32;
                     let lane_y = (pixel_index / (tile.width as usize)) as u32;

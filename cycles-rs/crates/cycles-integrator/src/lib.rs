@@ -88,7 +88,9 @@ impl PathRayFlag {
 pub struct PathState {
     /// Current ray (origin, direction, t-range, time).
     pub ray: Ray,
-    /// Throughput (accumulated radiance, linear RGB).
+    /// Closest intersection found for the current ray.
+    pub hit: Hit,
+    /// Monte Carlo path throughput (linear RGB weight).
     pub throughput: Vec3A,
     /// RNG / Sobol sample index state.
     pub rng_state: u32,
@@ -111,6 +113,8 @@ pub struct PathState {
 pub struct PathStateBuffer {
     /// Ray for each path.
     pub rays: Vec<Ray>,
+    /// Closest-hit record for each path.
+    pub hits: Vec<Hit>,
     /// Throughput for each path.
     pub throughput: Vec<Vec3A>,
     /// Random-number generator state for each path.
@@ -133,6 +137,7 @@ impl PathStateBuffer {
     pub fn new(capacity: usize) -> Self {
         Self {
             rays: Vec::with_capacity(capacity),
+            hits: Vec::with_capacity(capacity),
             throughput: Vec::with_capacity(capacity),
             rng_state: Vec::with_capacity(capacity),
             bounce: Vec::with_capacity(capacity),
@@ -158,6 +163,7 @@ impl PathStateBuffer {
     /// Push a path state (all fields must be pushed together).
     pub fn push(&mut self, state: PathState) {
         self.rays.push(state.ray);
+        self.hits.push(state.hit);
         self.throughput.push(state.throughput);
         self.rng_state.push(state.rng_state);
         self.bounce.push(state.bounce);
@@ -175,6 +181,7 @@ impl PathStateBuffer {
         }
         Some(PathStateFields {
             ray: &self.rays[i],
+            hit: &self.hits[i],
             throughput: &self.throughput[i],
             rng_state: &self.rng_state[i],
             bounce: &self.bounce[i],
@@ -197,6 +204,7 @@ impl PathStateBuffer {
         }
         Some(PathStateFieldsMut {
             ray: &mut self.rays[i],
+            hit: &mut self.hits[i],
             throughput: &mut self.throughput[i],
             rng_state: &mut self.rng_state[i],
             bounce: &mut self.bounce[i],
@@ -214,6 +222,7 @@ impl PathStateBuffer {
             if self.active[read] {
                 if write != read {
                     self.rays[write] = self.rays[read];
+                    self.hits[write] = self.hits[read];
                     self.throughput[write] = self.throughput[read];
                     self.rng_state[write] = self.rng_state[read];
                     self.bounce[write] = self.bounce[read];
@@ -226,6 +235,7 @@ impl PathStateBuffer {
             }
         }
         self.rays.truncate(write);
+        self.hits.truncate(write);
         self.throughput.truncate(write);
         self.rng_state.truncate(write);
         self.bounce.truncate(write);
@@ -240,6 +250,8 @@ impl PathStateBuffer {
 pub struct PathStateFields<'a> {
     /// Current ray.
     pub ray: &'a Ray,
+    /// Closest intersection record for the current ray.
+    pub hit: &'a Hit,
     /// Current path throughput.
     pub throughput: &'a Vec3A,
     /// Random-number generator state.
@@ -260,6 +272,8 @@ pub struct PathStateFields<'a> {
 pub struct PathStateFieldsMut<'a> {
     /// Mutable current ray.
     pub ray: &'a mut Ray,
+    /// Mutable closest intersection record for the current ray.
+    pub hit: &'a mut Hit,
     /// Mutable path throughput.
     pub throughput: &'a mut Vec3A,
     /// Mutable random-number generator state.
@@ -291,6 +305,7 @@ impl Default for PathState {
     fn default() -> Self {
         Self {
             ray: Ray::new(Vec3A::ZERO, Vec3A::NEG_Z, 0.001, f32::MAX, 0.0),
+            hit: Hit::NONE,
             throughput: Vec3A::ONE,
             rng_state: 0,
             bounce: 0,
@@ -372,17 +387,7 @@ impl IntegratorStage for InitFromCamera {
                     let dir = Vec3A::new(ndc_x, ndc_y, -1.0).normalize();
                     let origin = self.camera.position;
                     let ray = Ray::new(origin, dir, 0.001, f32::MAX, 0.0);
-                    buffer.push(PathState {
-                        ray,
-                        throughput: Vec3A::ONE,
-                        rng_state: 0,
-                        bounce: 0,
-                        visibility: RayVisibility::CAMERA,
-                        path_flags: PathRayFlag::NONE,
-                        mis_weight: 1.0,
-                        active: true,
-                        _pad: [0; 3],
-                    });
+                    buffer.push(PathState::new(ray));
                     count += 1;
                 }
             }
@@ -415,14 +420,13 @@ impl IntegratorStage for IntersectClosest {
             }
             let hit = ctx.accel.intersect(f.ray, ctx.globals);
             match hit {
-                Some(h) => {
-                    f.ray.tmax = h.t;
-                    // Store hit data in throughput w-channel as a compact
-                    // hit record (stage 3 reads it).
-                    *f.throughput = Vec3A::new(h.t, h.u, h.v);
+                Some(hit) => {
+                    f.ray.tmax = hit.t;
+                    *f.hit = hit;
                     active += 1;
                 }
                 None => {
+                    *f.hit = Hit::NONE;
                     *f.active = false;
                 }
             }
@@ -457,23 +461,10 @@ impl IntegratorStage for ShadeSurface {
             if !*f.active {
                 continue;
             }
-            // t, u, v were packed into throughput.xyz by intersect_closest.
-            let t = f.throughput.x;
-            let u = f.throughput.y;
-            let v = f.throughput.z;
-            let hit_point = f.ray.at(t);
+            let hit = *f.hit;
+            let hit_point = f.ray.at(hit.t);
 
-            // Build ShaderData from the hit.
-            let mut hit = Hit::NONE;
-            hit.t = t;
-            hit.u = u;
-            hit.v = v;
-            hit.prim = 0; // filled by AccelStructure in stage 2
-            hit.object = 0;
-            hit.type_ = cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE;
-            hit.visibility = *f.visibility;
-            hit.n_geom = Vec3A::Z;
-            hit.n_shade = Vec3A::Z;
+            // Build ShaderData from the actual intersection record.
             let mut sd = ShaderData::new();
             sd.setup_from_ray(&hit, hit_point, -f.ray.d, *f.rng_state);
 
@@ -505,7 +496,7 @@ impl IntegratorStage for ShadeSurface {
                     f32::MAX,
                     f.ray.time,
                 );
-                offset_ray(&mut next_ray, Vec3A::Z); // placeholder normal
+                offset_ray(&mut next_ray, hit.n_geom);
                 *f.ray = next_ray;
                 *f.bounce += 1;
                 active += 1;
@@ -694,6 +685,8 @@ impl SobolSampler {
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
     use super::*;
 
     #[test]
@@ -707,22 +700,77 @@ mod tests {
     #[test]
     fn path_state_buffer_compact_removes_inactive() {
         let mut buf = PathStateBuffer::new(4);
-        buf.push(PathState {
-            active: true,
-            ..PathState::default()
-        });
+        let mut first = PathState::new(Ray::new(
+            Vec3A::ZERO,
+            Vec3A::Z,
+            0.0,
+            f32::MAX,
+            0.0,
+        ));
+        first.hit.prim = 10;
+        buf.push(first);
         buf.push(PathState {
             active: false,
             ..PathState::default()
         });
-        buf.push(PathState {
-            active: true,
-            ..PathState::default()
-        });
+        let mut third = PathState::new(Ray::new(
+            Vec3A::ZERO,
+            Vec3A::Z,
+            0.0,
+            f32::MAX,
+            0.0,
+        ));
+        third.hit.prim = 12;
+        buf.push(third);
+
         buf.compact();
+
         assert_eq!(buf.len(), 2);
         assert!(buf.get(0).unwrap().active);
         assert!(buf.get(1).unwrap().active);
+        assert_eq!(buf.get(0).unwrap().hit.prim, 10);
+        assert_eq!(buf.get(1).unwrap().hit.prim, 12);
+    }
+
+    #[test]
+    fn intersect_closest_keeps_hit_separate_from_throughput() {
+        let vertices = vec![
+            Vec3A::new(-1.0, -1.0, 0.0),
+            Vec3A::new(1.0, -1.0, 0.0),
+            Vec3A::new(0.0, 1.0, 0.0),
+        ];
+        let triangles = vec![cycles_bvh::TriangleRef {
+            v: [0, 1, 2],
+            object_id: 4,
+            prim_id: 9,
+        }];
+        let bvh = cycles_bvh::BVH::build(&triangles, &vertices, 4);
+        let globals = KernelGlobals::default();
+        let ctx = StageContext {
+            globals: &globals,
+            accel: &bvh,
+        };
+
+        let mut state = PathState::new(Ray::new(
+            Vec3A::new(0.0, 0.0, -5.0),
+            Vec3A::Z,
+            0.001,
+            100.0,
+            0.0,
+        ));
+        let initial_throughput = Vec3A::new(0.25, 0.5, 0.75);
+        state.throughput = initial_throughput;
+        let mut buffer = PathStateBuffer::new(1);
+        buffer.push(state);
+
+        let active = IntersectClosest.run(&mut buffer, &ctx);
+
+        assert_eq!(active, 1);
+        let path = buffer.get(0).unwrap();
+        assert!((path.hit.t - 5.0).abs() < 1e-4);
+        assert_eq!(path.hit.object, 4);
+        assert_eq!(path.hit.prim, 9);
+        assert_eq!(*path.throughput, initial_throughput);
     }
 
     #[test]
