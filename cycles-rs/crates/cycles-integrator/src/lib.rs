@@ -55,25 +55,33 @@ use cycles_svm::{ClosurePool, ClosureType, SvmProgram, SvmVm};
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub struct PathRayFlag {
+    /// Packed path-state flags.
     pub bits: u32,
 }
 
 impl PathRayFlag {
+    /// No path flags are set.
     pub const NONE: Self = Self { bits: 0 };
+    /// The ray was reflected at the previous vertex.
     pub const REFLECT: Self = Self { bits: 1 << 0 };
+    /// The previous event was singular (delta).
     pub const SINGULAR: Self = Self { bits: 1 << 1 };
+    /// The ray represents a transparent event.
     pub const TRANSPARENT: Self = Self { bits: 1 << 2 };
+    /// The path has encountered emission.
     pub const EMISSION: Self = Self { bits: 1 << 5 };
+    /// Flags that terminate further path processing.
     pub const TERMINATE: Self = Self {
         bits: (1 << 10) | (1 << 11) | (1 << 12) | (1 << 13),
     };
+    /// Whether any flag in `other` is set in this value.
     #[must_use]
     pub const fn contains(self, other: Self) -> bool {
         self.bits & other.bits != 0
     }
 }
 
-/// A single path's state. Stored as SoA in `PathStateBuffer` (arrays of
+/// A single path's state. Stored as `SoA` in `PathStateBuffer` (arrays of
 /// each field) for SIMD-friendly wavefront processing.
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
@@ -97,21 +105,31 @@ pub struct PathState {
     _pad: [u8; 3],
 }
 
-/// SoA container for a batch of path states. Each field is its own `Vec`
+/// `SoA` container for a batch of path states. Each field is its own `Vec`
 /// so hot stages can touch only the data they need (cache-friendly).
 #[derive(Clone, Debug)]
 pub struct PathStateBuffer {
+    /// Ray for each path.
     pub rays: Vec<Ray>,
+    /// Throughput for each path.
     pub throughput: Vec<Vec3A>,
+    /// Random-number generator state for each path.
     pub rng_state: Vec<u32>,
+    /// Bounce counter for each path.
     pub bounce: Vec<u32>,
+    /// Ray-visibility mask for each path.
     pub visibility: Vec<RayVisibility>,
+    /// Flags for each path.
     pub path_flags: Vec<PathRayFlag>,
+    /// Multiple-importance-sampling weight for each path.
     pub mis_weight: Vec<f32>,
+    /// Whether each path is active.
     pub active: Vec<bool>,
 }
 
 impl PathStateBuffer {
+    /// Create an empty path-state buffer with the given capacity.
+    #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             rays: Vec::with_capacity(capacity),
@@ -125,10 +143,14 @@ impl PathStateBuffer {
         }
     }
 
+    /// Return the number of path states in the buffer.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.rays.len()
     }
 
+    /// Whether the buffer contains no path states.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.rays.is_empty()
     }
@@ -146,6 +168,7 @@ impl PathStateBuffer {
     }
 
     /// Get an immutable reference to the i-th path's fields.
+    #[must_use]
     pub fn get(&self, i: usize) -> Option<PathStateFields<'_>> {
         if i >= self.rays.len() {
             return None;
@@ -167,6 +190,7 @@ impl PathStateBuffer {
     /// Each field lives in its own `Vec`, so mutable borrows of different
     /// fields at the same index are disjoint and allowed by the borrow
     /// checker.
+    #[must_use]
     pub fn get_mut(&mut self, i: usize) -> Option<PathStateFieldsMut<'_>> {
         if i >= self.rays.len() {
             return None;
@@ -189,8 +213,8 @@ impl PathStateBuffer {
         for read in 0..self.rays.len() {
             if self.active[read] {
                 if write != read {
-                    self.rays[write] = self.rays[read].clone();
-                    self.throughput[write] = self.throughput[read].clone();
+                    self.rays[write] = self.rays[read];
+                    self.throughput[write] = self.throughput[read];
                     self.rng_state[write] = self.rng_state[read];
                     self.bounce[write] = self.bounce[read];
                     self.visibility[write] = self.visibility[read];
@@ -214,25 +238,41 @@ impl PathStateBuffer {
 
 /// Immutable field references for one path index.
 pub struct PathStateFields<'a> {
+    /// Current ray.
     pub ray: &'a Ray,
+    /// Current path throughput.
     pub throughput: &'a Vec3A,
+    /// Random-number generator state.
     pub rng_state: &'a u32,
+    /// Bounce counter.
     pub bounce: &'a u32,
+    /// Ray-visibility mask.
     pub visibility: &'a RayVisibility,
+    /// Path flags.
     pub path_flags: &'a PathRayFlag,
+    /// Multiple-importance-sampling weight.
     pub mis_weight: &'a f32,
+    /// Whether the path is active.
     pub active: &'a bool,
 }
 
 /// Mutable field references for one path index.
 pub struct PathStateFieldsMut<'a> {
+    /// Mutable current ray.
     pub ray: &'a mut Ray,
+    /// Mutable path throughput.
     pub throughput: &'a mut Vec3A,
+    /// Mutable random-number generator state.
     pub rng_state: &'a mut u32,
+    /// Mutable bounce counter.
     pub bounce: &'a mut u32,
+    /// Mutable ray-visibility mask.
     pub visibility: &'a mut RayVisibility,
+    /// Mutable path flags.
     pub path_flags: &'a mut PathRayFlag,
+    /// Mutable multiple-importance-sampling weight.
     pub mis_weight: &'a mut f32,
+    /// Mutable active-state flag.
     pub active: &'a mut bool,
 }
 
@@ -259,7 +299,9 @@ impl Default for PathState {
 /// Context passed to every integrator stage: immutable scene data +
 /// acceleration structure.
 pub struct StageContext<'a> {
+    /// Immutable scene and kernel data.
     pub globals: &'a KernelGlobals<'a>,
+    /// Acceleration structure used for ray queries.
     pub accel: &'a dyn AccelStructure,
 }
 
@@ -280,13 +322,21 @@ pub trait IntegratorStage {
 
 /// Generates primary camera rays for a tile of pixels.
 pub struct InitFromCamera {
+    /// Camera parameters used to generate rays.
     pub camera: KernelCamera,
+    /// Horizontal pixel coordinate of the tile origin.
     pub tile_x: u32,
+    /// Vertical pixel coordinate of the tile origin.
     pub tile_y: u32,
+    /// Tile width in pixels.
     pub tile_w: u32,
+    /// Tile height in pixels.
     pub tile_h: u32,
+    /// Full image width in pixels.
     pub image_w: u32,
+    /// Full image height in pixels.
     pub image_h: u32,
+    /// Number of samples generated per pixel.
     pub samples_per_pixel: u32,
 }
 
@@ -295,6 +345,8 @@ impl IntegratorStage for InitFromCamera {
         "init_from_camera"
     }
 
+    // Pixel positions and image dimensions are intentionally mapped to f32.
+    #[allow(clippy::cast_precision_loss)]
     fn run(&mut self, buffer: &mut PathStateBuffer, _ctx: &StageContext<'_>) -> usize {
         let mut count = 0;
         for sy in 0..self.tile_h {
@@ -527,11 +579,15 @@ impl IntegratorStage for Accumulate {
 /// The wavefront path-tracing integrator. Runs stages in sequence over a
 /// `PathStateBuffer`, compacting inactive paths between stages.
 pub struct WavefrontIntegrator {
+    /// Ordered stages run for each wavefront iteration.
     pub stages: Vec<Box<dyn IntegratorStage>>,
+    /// Maximum allowed path depth.
     pub max_bounces: u32,
 }
 
 impl WavefrontIntegrator {
+    /// Create an integrator with no stages and a default bounce limit.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             stages: Vec::new(),
@@ -539,12 +595,14 @@ impl WavefrontIntegrator {
         }
     }
 
+    /// Append a stage to the end of the pipeline.
     pub fn add_stage(&mut self, stage: Box<dyn IntegratorStage>) {
         self.stages.push(stage);
     }
 
     /// Run one full wavefront iteration over all paths in `buffer`.
     /// Returns the number of active paths remaining.
+    #[must_use]
     pub fn run_iteration(&mut self, buffer: &mut PathStateBuffer, ctx: &StageContext<'_>) -> usize {
         for stage in &mut self.stages {
             let active = stage.run(buffer, ctx);
@@ -573,13 +631,19 @@ impl Default for WavefrontIntegrator {
 /// are implemented in the sampling crate (Stage 5).
 #[derive(Clone, Debug, Default)]
 pub struct SobolSampler {
+    /// Horizontal coordinate of the sampled pixel.
     pub pixel_x: u32,
+    /// Vertical coordinate of the sampled pixel.
     pub pixel_y: u32,
+    /// Index of the sample within the pixel.
     pub sample_index: u32,
+    /// Current sequence dimension.
     pub dimension: u32,
 }
 
 impl SobolSampler {
+    /// Create a sampler positioned at the first sample and dimension.
+    #[must_use]
     pub fn new(pixel_x: u32, pixel_y: u32) -> Self {
         Self {
             pixel_x,
@@ -589,8 +653,10 @@ impl SobolSampler {
         }
     }
 
-    /// Next 1D Sobol sample in [0, 1).
-    /// Placeholder: XOR-based hash of pixel + sample + dimension.
+    /// Return the next one-dimensional sample in `[0, 1)`.
+    ///
+    /// This placeholder uses an XOR-based hash of the pixel, sample, and dimension.
+    #[must_use]
     pub fn next_1d(&mut self) -> f32 {
         let mut h = self.pixel_x
             ^ self.pixel_y.wrapping_shl(16)
@@ -603,10 +669,12 @@ impl SobolSampler {
         f32::from_bits(0x3F80_0000 | (h >> 9)) - 1.0
     }
 
+    /// Advance to the next sequence dimension.
     pub fn advance_dimension(&mut self) {
         self.dimension += 1;
     }
 
+    /// Advance to the next sample and reset the sequence dimension.
     pub fn advance_sample(&mut self) {
         self.sample_index += 1;
         self.dimension = 0;
