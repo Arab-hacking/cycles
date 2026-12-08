@@ -51,8 +51,16 @@ fn main() {
     for &p in &lv {
         vertices.push(p);
     }
-    triangles.push(cycles_bvh::TriangleRef { v: [base, base + 1, base + 2], object_id: 0, prim_id: 2 });
-    triangles.push(cycles_bvh::TriangleRef { v: [base + 1, base + 3, base + 2], object_id: 0, prim_id: 3 });
+    triangles.push(cycles_bvh::TriangleRef {
+        v: [base, base + 1, base + 2],
+        object_id: 0,
+        prim_id: 2,
+    });
+    triangles.push(cycles_bvh::TriangleRef {
+        v: [base + 1, base + 3, base + 2],
+        object_id: 0,
+        prim_id: 3,
+    });
 
     let lights = vec![Light {
         position: Vec3A::new(0.0, 5.0, 10.0),

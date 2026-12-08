@@ -305,13 +305,29 @@ mod tests {
         let vert = Vertex { p: Vec3A::ZERO };
         let qnode = QbvhNode::EMPTY;
         let prim = PrimitiveRef { object_id: 0, prim_id: 0 };
-        let light = Light { position: Vec3A::ZERO, color: Vec3A::ONE, power: 100.0, radius: 0.0, _pad: [0.0; 2] };
+        let light = Light {
+            position: Vec3A::ZERO,
+            color: Vec3A::ONE,
+            power: 100.0,
+            radius: 0.0,
+            _pad: [0.0; 2],
+        };
         let cam = KernelCamera::default();
         let bytes: [u32; 4] = [1, 2, 3, 4];
         let transforms: [Mat4; 1] = [Mat4::IDENTITY];
 
         let g = build_globals(
-            &[tri], &[vert], &[qnode], &[prim], &[light], &[], &cam, &bytes, &transforms, &transforms, 0,
+            &[tri],
+            &[vert],
+            &[qnode],
+            &[prim],
+            &[light],
+            &[],
+            &cam,
+            &bytes,
+            &transforms,
+            &transforms,
+            0,
         );
 
         assert_eq!(g.triangles.len(), 1);

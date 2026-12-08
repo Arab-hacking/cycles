@@ -208,7 +208,13 @@ impl AdaptiveSampler {
     ///
     /// Returns `Some(false)` when the pixel can stop, `Some(true)` when it
     /// must continue, `None` if out of bounds.
-    pub fn add_sample(&mut self, x: u32, y: u32, sample_index: u32, radiance: Vec3A) -> Option<bool> {
+    pub fn add_sample(
+        &mut self,
+        x: u32,
+        y: u32,
+        sample_index: u32,
+        radiance: Vec3A,
+    ) -> Option<bool> {
         let idx = self.index(x, y)?;
         let total = self.even_count[idx] + self.odd_count[idx];
         if total >= self.max_samples {
