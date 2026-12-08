@@ -154,7 +154,6 @@ impl Scene {
     /// Mesh vertices are transformed into world space. Invalid indices,
     /// non-finite data, singular transforms, and `u32` index overflow return
     /// an error instead of panicking or silently producing bad geometry.
-    #[must_use]
     pub fn compile(&mut self) -> Result<cycles_core::KernelGlobals<'_>, SceneCompileError> {
         self.compiled = false;
 
