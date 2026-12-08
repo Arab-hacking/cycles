@@ -133,17 +133,12 @@ const DEFAULT_KERNEL_CAMERA: KernelCamera = KernelCamera {
 ///
 /// # Usage
 ///
-/// ```rust
-/// let globals = KernelGlobals {
-///     triangles: &scene.triangles,
-///     vertices: &scene.vertices,
-///     qbvh_nodes: &scene.qbvh_nodes,
-///     primitives: &scene.primitives,
-///     lights: &scene.lights,
-///     camera: &scene.camera,
-///     ..Default::default()
-/// };
+/// ```
+/// use cycles_core::KernelGlobals;
+///
+/// let globals = KernelGlobals::default();
 /// // Pass `&globals` to every wavefront stage.
+/// assert_eq!(globals.light_count(), 0);
 /// ```
 #[repr(C)]
 #[derive(Clone, Debug)]
