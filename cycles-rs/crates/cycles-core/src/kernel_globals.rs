@@ -242,14 +242,12 @@ impl KernelGlobals<'_> {
     }
 
     #[must_use]
-
     #[inline(always)]
     pub fn vertex(&self, index: u32) -> Option<&Vertex> {
         self.vertices.get(index as usize)
     }
 
     #[must_use]
-
     #[inline(always)]
     pub fn light(&self, index: LightId) -> Option<&Light> {
         self.lights.get(index.0 as usize)
