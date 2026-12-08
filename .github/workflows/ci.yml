@@ -32,19 +32,7 @@ jobs:
         run: |
           if ! cargo fmt --all > /tmp/cargo-fmt.log 2>&1; then
             cat /tmp/cargo-fmt.log
-            python3 - <<'PY'
-            from pathlib import Path
-
-            message = "cargo fmt failed:\n" + Path("/tmp/cargo-fmt.log").read_text()
-            message = (
-                message.replace("%", "%25")
-                .replace("\r", "%0D")
-                .replace("\n", "%0A")
-                .replace(":", "%3A")
-                .replace(",", "%2C")
-            )
-            print(f"::error title=cargo fmt failed::{message}")
-            PY
+            python3 -c 'from pathlib import Path; message = repr(Path("/tmp/cargo-fmt.log").read_text()); message = message.replace("%", "%25").replace(":", "%3A").replace(",", "%2C"); print("::error title=cargo fmt failed::" + message)'
             exit 1
           fi
           if git diff --quiet; then
