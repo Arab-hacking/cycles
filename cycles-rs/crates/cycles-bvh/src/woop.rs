@@ -33,6 +33,7 @@ use cycles_kernel::ray_triangle_intersect;
 ///
 /// This is the same test used by Cycles' `src/util/math_intersect.h`
 /// (`ray_triangle_intersect`, Embrees Plücker bit-for-bit port).
+#[must_use]
 #[inline(always)]
 pub fn woop_triangle_intersect(
     ray_p: [f32; 3],
@@ -49,6 +50,7 @@ pub fn woop_triangle_intersect(
 /// Compute the geometric normal of a triangle (unnormalized cross product).
 ///
 /// Used for `Hit.n_geom` and self-intersection offsetting.
+#[must_use]
 #[inline(always)]
 pub fn triangle_geometric_normal(v0: Vec3A, v1: Vec3A, v2: Vec3A) -> Vec3A {
     (v1 - v0).cross(v2 - v0)
@@ -58,6 +60,7 @@ pub fn triangle_geometric_normal(v0: Vec3A, v1: Vec3A, v2: Vec3A) -> Vec3A {
 /// coordinates: `P = w*v0 + u*v1 + v*v2` where `w = 1 - u - v`.
 ///
 /// Mirrors Cycles' `triangle_interpolate` (`src/kernel/geom/triangle.h`).
+#[must_use]
 #[inline(always)]
 pub fn triangle_interpolate(f0: Vec3A, f1: Vec3A, f2: Vec3A, u: f32, v: f32) -> Vec3A {
     let w = 1.0 - u - v;

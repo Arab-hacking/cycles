@@ -33,7 +33,7 @@
 
 extern crate alloc;
 
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 
 use cycles_math::Vec3A;
 
@@ -42,13 +42,21 @@ use cycles_math::Vec3A;
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Aov {
+    /// Combined radiance after shading.
     Combined,
+    /// Surface albedo without lighting.
     Albedo,
+    /// Shading normal.
     Normal,
+    /// Camera-space hit depth.
     Depth,
+    /// Mist or distance-based atmospheric pass.
     Mist,
+    /// Normal input for denoising.
     DenoisingNormal,
+    /// Albedo input for denoising.
     DenoisingAlbedo,
+    /// Number of accumulated samples.
     SampleCount,
 }
 
@@ -94,7 +102,9 @@ impl Default for FilmPixel {
 /// the denoiser or display — matching Cycles' film-pass model without
 /// global mutable state.
 pub struct Film {
+    /// Image width in pixels.
     pub width: u32,
+    /// Image height in pixels.
     pub height: u32,
     /// One `FilmPixel` per pixel, row-major (y * width + x).
     pub pixels: Vec<FilmPixel>,
@@ -107,6 +117,8 @@ pub struct Film {
 }
 
 impl Film {
+    /// Create a zeroed film buffer with optional denoising passes.
+    #[must_use]
     pub fn new(width: u32, height: u32, denoising: bool) -> Self {
         let npix = (width as usize) * (height as usize);
         Self {
@@ -127,10 +139,14 @@ impl Film {
         }
     }
 
+    /// Return the film dimensions as `(width, height)`.
+    #[must_use]
     pub fn size(&self) -> (u32, u32) {
         (self.width, self.height)
     }
 
+    /// Return the number of allocated pixels.
+    #[must_use]
     pub fn pixel_count(&self) -> usize {
         self.pixels.len()
     }
@@ -147,6 +163,7 @@ impl Film {
     /// average is computed lazily in `commit`.
     ///
     /// Returns `false` if coordinates are out of bounds.
+    #[must_use]
     pub fn add_sample(
         &mut self,
         x: u32,
@@ -214,17 +231,20 @@ impl Film {
     }
 
     /// Pixel at `(x, y)` (post-commit average).
+    #[must_use]
     pub fn pixel(&self, x: u32, y: u32) -> Option<&FilmPixel> {
         self.index(x, y).map(|i| &self.pixels[i])
     }
 
     /// Combined pass as a flat slice of `Vec3A` (for display / denoiser).
+    #[must_use]
     pub fn combined_pass(&self) -> Vec<Vec3A> {
         self.pixels.iter().map(|p| p.combined).collect()
     }
 
     /// Denoising input: albedo + normal packed (OIDN expects albedo then
     /// normal per pixel). Returns `(albedo, normal)` slices.
+    #[must_use]
     pub fn denoise_passes(&self) -> Option<(&[Vec3A], &[Vec3A])> {
         if self.denoising {
             Some((&self.denoise_albedo, &self.denoise_normal))
@@ -248,6 +268,7 @@ impl Default for Film {
 ///
 /// Mirrors Cycles' `filter_filter` / Blackman-Harris used in
 /// `src/kernel/film/filter.h`. The 2D weight is `w(x) * w(y)`.
+#[must_use]
 #[inline(always)]
 pub fn blackman_harris_1d(x: f32) -> f32 {
     let x = x.abs();
@@ -264,6 +285,7 @@ pub fn blackman_harris_1d(x: f32) -> f32 {
 }
 
 /// Blackman-Harris 2D filter weight at pixel offset `(dx, dy)` in [-1, 1]^2.
+#[must_use]
 #[inline(always)]
 pub fn blackman_harris_2d(dx: f32, dy: f32) -> f32 {
     blackman_harris_1d(dx) * blackman_harris_1d(dy)
@@ -274,6 +296,7 @@ pub fn blackman_harris_2d(dx: f32, dy: f32) -> f32 {
 /// returning the contribution at offset `(dx, dy)`.
 ///
 /// Returns the filtered value and the sum of weights (for normalization).
+#[must_use]
 #[inline(always)]
 pub fn filter_pixel(sample: impl Fn(f32, f32) -> Vec3A) -> (Vec3A, f32) {
     let mut sum = Vec3A::ZERO;

@@ -38,11 +38,12 @@ pub mod traversal;
 pub mod woop;
 
 // Re-exports for convenience.
-pub use builder::BVH;
+/// Traversal counters useful for profiling.
 pub use traversal::TraversalStats;
+/// Watertight ray-triangle intersection helper.
 pub use woop::woop_triangle_intersect;
 
-use cycles_core::{Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility, AABB};
+use cycles_core::{Hit, PrimitiveRef, QbvhChild, QbvhNode, Ray, AABB};
 use cycles_math::Vec3A;
 
 /// Trait abstracting an acceleration structure. Object-safe so the
@@ -51,13 +52,16 @@ use cycles_math::Vec3A;
 pub trait AccelStructure {
     /// Intersect a ray with the acceleration structure, returning the
     /// closest hit within `[ray.tmin, ray.tmax]`.
+    #[must_use]
     fn intersect(&self, ray: &Ray, globals: &cycles_core::KernelGlobals<'_>) -> Option<Hit>;
 
     /// Test whether any hit exists (shadow-ray query). Faster than
     /// `intersect` because it can stop at the first hit.
+    #[must_use]
     fn intersect_any(&self, ray: &Ray, globals: &cycles_core::KernelGlobals<'_>) -> bool;
 
     /// Return the scene-space bounding box of all geometry.
+    #[must_use]
     fn bounds(&self) -> AABB;
 }
 
@@ -65,8 +69,11 @@ pub trait AccelStructure {
 /// array, plus the object/primitive IDs for hit reporting.
 #[derive(Copy, Clone, Debug)]
 pub struct TriangleRef {
+    /// Indices of the triangle's three vertices.
     pub v: [u32; 3],
+    /// Object containing the triangle.
     pub object_id: u32,
+    /// Primitive index within the object.
     pub prim_id: u32,
 }
 
@@ -75,7 +82,7 @@ pub struct TriangleRef {
 pub struct BVH<'a> {
     /// QBVH nodes, 64-byte aligned, 4-wide.
     pub nodes: Vec<QbvhNode>,
-    /// Primitive references (object_id, prim_id) indexed by QBVH leaf
+    /// Primitive references (`object_id`, `prim_id`) indexed by QBVH leaf
     /// child indices.
     pub primitives: Vec<PrimitiveRef>,
     /// Flattened triangle data (vertex indices + object/prim IDs).
@@ -86,6 +93,7 @@ pub struct BVH<'a> {
     pub bounds: AABB,
     /// Quantisation parameters: `scene_min + quantized * scale`.
     pub quant_min: Vec3A,
+    /// Quantization scale used to decode child bounds.
     pub quant_scale: Vec3A,
     /// Maximum primitives per leaf before splitting.
     pub max_prims_per_leaf: u32,
@@ -93,6 +101,7 @@ pub struct BVH<'a> {
 
 impl<'a> BVH<'a> {
     /// Build a QBVH from triangles and vertex positions.
+    #[must_use]
     pub fn build(
         triangles: &[TriangleRef],
         vertices: &'a [Vec3A],
@@ -102,17 +111,19 @@ impl<'a> BVH<'a> {
     }
 
     /// Number of QBVH nodes.
+    #[must_use]
     pub fn node_count(&self) -> usize {
         self.nodes.len()
     }
 
     /// Number of primitives.
+    #[must_use]
     pub fn primitive_count(&self) -> usize {
         self.primitives.len()
     }
 }
 
-impl<'a> AccelStructure for BVH<'_> {
+impl AccelStructure for BVH<'_> {
     fn intersect(&self, ray: &Ray, _globals: &cycles_core::KernelGlobals<'_>) -> Option<Hit> {
         traversal::intersect(self, ray)
     }

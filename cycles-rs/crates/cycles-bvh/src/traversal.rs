@@ -4,21 +4,25 @@
 //! simultaneous slab tests against all 4 child AABBs. Falls back to
 //! scalar `Vec3A` ops when portable SIMD is unavailable.
 
-use crate::{TriangleRef, BVH};
+use crate::BVH;
 
-use cycles_core::{Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility, AABB};
+use cycles_core::{Hit, PrimitiveRef, Ray, RayVisibility};
 use cycles_kernel::ray_triangle_intersect;
 
 /// Statistics from a traversal (for profiling / adaptive sampling).
 #[derive(Clone, Debug, Default)]
 pub struct TraversalStats {
+    /// Number of internal QBVH nodes visited.
     pub nodes_visited: u64,
+    /// Number of leaf primitive references tested.
     pub leaf_primitives_tested: u64,
+    /// Number of vectorized child-bound tests performed.
     pub simd_tests: u64,
 }
 
 /// Intersect a ray with the BVH, returning the closest hit.
-pub fn intersect<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
+#[must_use]
+pub fn intersect(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
     let mut stack: [u32; 64] = [0; 64];
     let mut stack_ptr = 0usize;
     stack[0] = 0; // root node index
@@ -80,7 +84,8 @@ pub fn intersect<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
 }
 
 /// Shadow-ray query: return true if any hit exists before `ray.tmax`.
-pub fn intersect_any<'a>(bvh: &BVH<'a>, ray: &Ray) -> bool {
+#[must_use]
+pub fn intersect_any(bvh: &BVH<'_>, ray: &Ray) -> bool {
     let mut stack: [u32; 64] = [0; 64];
     let mut stack_ptr = 0usize;
     stack[0] = 0;
@@ -129,8 +134,8 @@ pub fn intersect_any<'a>(bvh: &BVH<'a>, ray: &Ray) -> bool {
 /// SIMD-accelerated traversal: tests all 4 child AABBs at once using
 /// `std::simd::f32x4`. When portable SIMD is unavailable this delegates
 /// to the scalar [`intersect`] above, which is correct on all targets.
-#[cfg(portable_simd)]
-pub fn intersect_simd<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
+#[must_use]
+pub fn intersect_simd(bvh: &BVH<'_>, ray: &Ray) -> Option<Hit> {
     // Delegate to the scalar implementation for correctness; the
     // f32x4 slab test is inlined per-child by the LLVM autovectorizer
     // on most targets. A hand-written f32x4 slab test can be added here
@@ -139,15 +144,15 @@ pub fn intersect_simd<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
 }
 
 /// Find the triangle index for a primitive reference.
-fn find_triangle_index<'a>(bvh: &BVH<'a>, prim_ref: &PrimitiveRef) -> Option<usize> {
+fn find_triangle_index(bvh: &BVH<'_>, prim_ref: &PrimitiveRef) -> Option<usize> {
     bvh.triangles
         .iter()
         .position(|t| t.object_id == prim_ref.object_id && t.prim_id == prim_ref.prim_id)
 }
 
 /// Intersect a single triangle (Woop watertight via cycles-kernel).
-fn intersect_triangle<'a>(
-    bvh: &BVH<'a>,
+fn intersect_triangle(
+    bvh: &BVH<'_>,
     ray: &Ray,
     tri_idx: usize,
     prim_ref: &PrimitiveRef,
@@ -162,7 +167,7 @@ fn intersect_triangle<'a>(
     let (t, u, v) = ray_triangle_intersect(
         [ray.p.x, ray.p.y, ray.p.z],
         [ray.d.x, ray.d.y, ray.d.z],
-        ray.tmin,
+        tmin.max(ray.tmin),
         closest_t.min(ray.tmax),
         [v0.x, v0.y, v0.z],
         [v1.x, v1.y, v1.z],

@@ -41,7 +41,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use cycles_core::{CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
+use cycles_core::MAX_CLOSURES;
 use cycles_math::Vec3A;
 
 // ---------------------------------------------------------------------------
@@ -62,18 +62,29 @@ use cycles_math::Vec3A;
 /// ```
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
-pub struct SvmInstruction(pub u32);
+pub struct SvmInstruction(
+    /// Packed opcode and operand bytes.
+    pub u32,
+);
 
 impl SvmInstruction {
+    /// Return the encoded opcode byte.
+    #[must_use]
     pub const fn opcode(self) -> u8 {
         (self.0 >> 24) as u8
     }
+    /// Return operand A from the instruction.
+    #[must_use]
     pub const fn operand_a(self) -> u8 {
         (self.0 >> 16) as u8
     }
+    /// Return operand B from the instruction.
+    #[must_use]
     pub const fn operand_b(self) -> u8 {
         (self.0 >> 8) as u8
     }
+    /// Return operand C from the instruction.
+    #[must_use]
     pub const fn operand_c(self) -> u8 {
         self.0 as u8
     }
@@ -83,74 +94,84 @@ impl SvmInstruction {
 #[repr(u8)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SvmOpcode {
-    /// End of program / return from shader.
+    /// End of program or return from the shader.
     Return = 0x00,
-    /// Push a constant: next `u32` slot holds raw `f32` bits.
+    /// Push a constant from the next `u32` slot containing raw `f32` bits.
     PushConst = 0x01,
-    /// Push `0.0`.
+    /// Push `0.0` onto the stack.
     PushZero = 0x02,
-    /// Push `1.0`.
+    /// Push `1.0` onto the stack.
     PushOne = 0x03,
-    /// Stack arithmetic: `b = pop(); a = pop(); push(a + b)`.
+    /// Add the top two stack values.
     Add = 0x10,
+    /// Subtract the top stack value from the next value.
     Sub = 0x11,
+    /// Multiply the top two stack values.
     Mul = 0x12,
+    /// Divide the next stack value by the top value.
     Div = 0x13,
+    /// Negate the top stack value.
     Neg = 0x14,
+    /// Take the absolute value of the top stack value.
     Abs = 0x15,
-    /// Comparisons: push 1.0 if true else 0.0.
+    /// Push `1.0` if the next value is less than the top value, else `0.0`.
     Lt = 0x18,
+    /// Push `1.0` if the next value is greater than the top value, else `0.0`.
     Gt = 0x19,
+    /// Push `1.0` if the top two values are equal, else `0.0`.
     Eq = 0x1A,
-    /// `select(a, b, cond)`: if cond != 0 push a else push b.
+    /// Select between two values using the top stack value as a condition.
     Select = 0x1C,
-    /// Closure node: emit a closure of type `operand_a` with weight from
-    /// the top of stack (or a following const).
+    /// Emit a closure of type `operand_a` with weight from the stack or a constant.
     Closure = 0x20,
-    /// Multiply the current closure weight by `operand_a`/`255` (MIS
-    /// weight scaling).
+    /// Scale the current closure weight by `operand_a / 255`.
     MisWeight = 0x21,
-    /// Closure socket parameter fetch (operand_a = socket index).
+    /// Fetch a shader socket using `operand_a` as its index.
     Socket = 0x22,
-    /// Texture sample placeholder (operand_a = texture index).
+    /// Texture-sample placeholder using `operand_a` as the texture index.
     Texture = 0x23,
-    /// Duplicate top of stack.
+    /// Duplicate the top stack value.
     Dup = 0x30,
-    /// Drop top of stack.
+    /// Drop the top stack value.
     Drop = 0x31,
-    /// Swap top two.
+    /// Swap the top two stack values.
     Swap = 0x32,
-    /// Dot product of two 3-float vectors (6 stack slots -> 1).
+    /// Compute the dot product of two 3-float vectors.
     Dot3 = 0x40,
-    /// Length of a 3-float vector (3 slots -> 1).
+    /// Compute the length of a 3-float vector.
     Length3 = 0x41,
-    /// Normalize a 3-float vector (3 slots -> 3).
+    /// Normalize a 3-float vector.
     Normalize3 = 0x42,
 }
 
 impl SvmInstruction {
     /// Encode a zero-operand instruction.
+    #[must_use]
     pub const fn op(opcode: SvmOpcode) -> Self {
         Self((opcode as u32) << 24)
     }
 
     /// Encode `PushConst` — the caller must append the raw `f32` bits as a
     /// separate `u32` after this instruction.
+    #[must_use]
     pub const fn push_const() -> Self {
         Self((SvmOpcode::PushConst as u32) << 24)
     }
 
     /// Encode `Closure` with closure type in operand A.
+    #[must_use]
     pub const fn closure(closure_type: ClosureType) -> Self {
         Self(((SvmOpcode::Closure as u32) << 24) | ((closure_type as u32) << 16))
     }
 
     /// Encode `MisWeight` with weight numerator in operand A (0..=255).
+    #[must_use]
     pub const fn mis_weight(weight_u8: u8) -> Self {
         Self(((SvmOpcode::MisWeight as u32) << 24) | ((weight_u8 as u32) << 16))
     }
 
     /// Encode `Socket` fetch with socket index in operand A.
+    #[must_use]
     pub const fn socket(socket_index: u8) -> Self {
         Self(((SvmOpcode::Socket as u32) << 24) | ((socket_index as u32) << 16))
     }
@@ -165,36 +186,66 @@ impl SvmInstruction {
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub enum ClosureType {
+    /// No closure.
     #[default]
     None = 0,
+    /// Generic BSDF closure.
     Bsdf = 1,
+    /// Lambertian diffuse closure.
     Diffuse = 2,
+    /// Oren–Nayar diffuse closure.
     OrenNayar = 3,
+    /// Rough translucent closure.
     RoughTranslucent = 4,
+    /// Burley diffuse closure.
     Burley = 5,
+    /// Diffuse color-ramp closure.
     DiffuseRamp = 6,
+    /// Sheen closure.
     Sheen = 7,
+    /// Toon diffuse closure.
     DiffuseToon = 8,
+    /// Translucent closure.
     Translucent = 9,
+    /// GGX microfacet closure.
     MicrofacetGgx = 10,
+    /// Beckmann microfacet closure.
     MicrofacetBeckmann = 11,
+    /// Multiple-scattering GGX closure.
     MultiGgx = 12,
+    /// Ashikhmin–Shirley closure.
     AshikhminShirley = 13,
+    /// Velvet closure.
     Velvet = 14,
+    /// Phong color-ramp closure.
     PhongRamp = 15,
+    /// Toon glossy closure.
     GlossyToon = 16,
+    /// Hair reflection closure.
     HairReflection = 17,
+    /// Hair refraction closure.
     HairRefraction = 18,
+    /// Thin-glass closure.
     ThinGlass = 19,
+    /// Hair transmission closure.
     HairTransmission = 20,
+    /// Hair glass closure.
     HairGlass = 21,
+    /// Chiang hair-scattering closure.
     HairChiang = 22,
+    /// Huang hair-scattering closure.
     HairHuang = 23,
+    /// Ray-portal closure.
     RayPortal = 24,
+    /// Transparent closure.
     Transparent = 25,
+    /// BSSRDF closure.
     Bssrdf = 26,
+    /// Holdout closure.
     Holdout = 27,
+    /// Volume-scattering closure.
     Volume = 28,
+    /// Principled BSDF closure.
     Principled = 29,
 }
 
@@ -223,6 +274,8 @@ pub struct Closure {
 }
 
 impl Closure {
+    /// Create a closure with no weight or contribution.
+    #[must_use]
     pub const fn none() -> Self {
         Self {
             weight: Vec3A::ZERO,
@@ -233,6 +286,8 @@ impl Closure {
         }
     }
 
+    /// Whether the closure weight exceeds the contribution cutoff.
+    #[must_use]
     #[inline(always)]
     pub fn is_significant(&self) -> bool {
         self.weight.length_squared() > CLOSURE_WEIGHT_CUTOFF * CLOSURE_WEIGHT_CUTOFF
@@ -258,8 +313,11 @@ pub struct SvmStack {
 }
 
 impl SvmStack {
+    /// Maximum number of scalar values held by the stack.
     pub const STACK_SIZE: usize = 256;
 
+    /// Create an empty stack.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             data: [0.0; 256],
@@ -268,6 +326,7 @@ impl SvmStack {
     }
 
     /// Push a value onto the stack. Returns `false` on overflow.
+    #[must_use]
     #[inline(always)]
     pub fn push(&mut self, value: f32) -> bool {
         if self.sp >= Self::STACK_SIZE {
@@ -279,6 +338,7 @@ impl SvmStack {
     }
 
     /// Pop a value from the stack. Returns `None` on underflow.
+    #[must_use]
     #[inline(always)]
     pub fn pop(&mut self) -> Option<f32> {
         if self.sp == 0 {
@@ -289,6 +349,7 @@ impl SvmStack {
     }
 
     /// Peek at the top of the stack without removing it.
+    #[must_use]
     #[inline(always)]
     pub fn peek(&self) -> Option<f32> {
         if self.sp == 0 {
@@ -298,12 +359,14 @@ impl SvmStack {
     }
 
     /// Push a `Vec3A` as 3 consecutive slots (x, y, z).
+    #[must_use]
     #[inline(always)]
     pub fn push_vec3a(&mut self, v: Vec3A) -> bool {
         self.push(v.x) && self.push(v.y) && self.push(v.z)
     }
 
     /// Pop a `Vec3A` from 3 consecutive slots (z, y, x order due to LIFO).
+    #[must_use]
     #[inline(always)]
     pub fn pop_vec3a(&mut self) -> Option<Vec3A> {
         let z = self.pop()?;
@@ -330,13 +393,18 @@ impl SvmStack {
 #[repr(C)]
 #[derive(Clone, Debug, Default)]
 pub struct ClosurePool {
+    /// Fixed-capacity closure storage.
     pub entries: [Closure; MAX_CLOSURES],
+    /// Number of valid entries in `entries`.
     pub len: u32,
 }
 
 impl ClosurePool {
+    /// Maximum number of closures in the pool.
     pub const MAX: usize = MAX_CLOSURES;
 
+    /// Create an empty closure pool.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             entries: [Closure::none(); MAX_CLOSURES],
@@ -346,6 +414,7 @@ impl ClosurePool {
 
     /// Add a closure to the pool. Returns `false` if the pool is full or
     /// the closure weight is below `CLOSURE_WEIGHT_CUTOFF`.
+    #[must_use]
     #[inline(always)]
     pub fn push(&mut self, closure: Closure) -> bool {
         if self.len as usize >= MAX_CLOSURES {
@@ -360,6 +429,7 @@ impl ClosurePool {
     }
 
     /// Total emission weight (sum of all emission-type closures).
+    #[must_use]
     #[inline(always)]
     pub fn total_emission(&self) -> Vec3A {
         let mut sum = Vec3A::ZERO;
@@ -373,6 +443,7 @@ impl ClosurePool {
     }
 
     /// Iterate over all significant closures in the pool.
+    #[must_use]
     pub fn iter(&self) -> core::slice::Iter<'_, Closure> {
         self.entries[..self.len as usize].iter()
     }
@@ -396,6 +467,8 @@ pub struct ShaderSocket {
 }
 
 impl ShaderSocket {
+    /// Create a socket whose value and default both equal `value`.
+    #[must_use]
     pub const fn new(value: f32) -> Self {
         Self {
             value,
@@ -410,11 +483,15 @@ impl ShaderSocket {
 #[repr(C)]
 #[derive(Clone, Debug, Default)]
 pub struct SocketPool {
+    /// Fixed-size storage for shader sockets.
     pub sockets: [ShaderSocket; 64],
+    /// Number of initialized sockets.
     pub len: u32,
 }
 
 impl SocketPool {
+    /// Create an empty socket pool.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             sockets: [ShaderSocket::new(0.0); 64],
@@ -422,6 +499,8 @@ impl SocketPool {
         }
     }
 
+    /// Fetch the value of a socket, if it is initialized.
+    #[must_use]
     #[inline(always)]
     pub fn get(&self, index: u8) -> Option<f32> {
         if index as usize >= self.len as usize {
@@ -430,6 +509,8 @@ impl SocketPool {
         Some(self.sockets[index as usize].value)
     }
 
+    /// Set a socket's value, returning `false` when the index is out of range.
+    #[must_use]
     #[inline(always)]
     pub fn set(&mut self, index: u8, value: f32) -> bool {
         if index as usize >= 64 {
@@ -460,6 +541,8 @@ pub struct SvmProgram {
 }
 
 impl SvmProgram {
+    /// Create an empty bytecode program.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             bytecode: Vec::new(),
@@ -477,6 +560,7 @@ impl SvmProgram {
     }
 
     /// Total u32 slots used by this program (including const slots).
+    #[must_use]
     pub fn slot_count(&self) -> usize {
         self.bytecode.len()
     }
@@ -509,6 +593,8 @@ impl Default for SvmVm {
 }
 
 impl SvmVm {
+    /// Create a virtual machine with an empty execution stack.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             stack: SvmStack::new(),
@@ -521,6 +607,7 @@ impl SvmVm {
     ///
     /// This is the main shader-evaluation entry point called by the
     /// integrator's `shade_surface` stage.
+    #[must_use]
     pub fn execute(
         &mut self,
         program: &SvmProgram,
@@ -721,6 +808,8 @@ impl SvmVm {
 // ---------------------------------------------------------------------------
 
 impl SvmOpcode {
+    /// Decode an opcode byte, returning `None` for unknown values.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0x00 => Some(SvmOpcode::Return),
@@ -753,6 +842,8 @@ impl SvmOpcode {
 }
 
 impl ClosureType {
+    /// Decode a closure type byte, mapping unknown values to `ClosureType::None`.
+    #[must_use]
     pub fn from_u8(v: u8) -> Self {
         match v {
             1 => ClosureType::Bsdf,
