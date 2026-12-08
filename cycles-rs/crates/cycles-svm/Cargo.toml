@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-svm"
+edition.workspace = true
 description = "Shader Virtual Machine for cycles-rs (Stage 3)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

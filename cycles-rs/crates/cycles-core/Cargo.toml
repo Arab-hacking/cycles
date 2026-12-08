@@ -6,6 +6,7 @@
 
 [package]
 name = "cycles-core"
+edition.workspace = true
 description = "Core ray-tracing primitives for cycles-rs (Ray, Hit, ShaderData, KernelGlobals)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

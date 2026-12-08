@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-bvh"
+edition.workspace = true
 description = "BVH acceleration structure for cycles-rs (Stage 2)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

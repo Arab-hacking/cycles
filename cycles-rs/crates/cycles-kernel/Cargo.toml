@@ -9,6 +9,7 @@
 
 [package]
 name = "cycles-kernel"
+edition.workspace = true
 description = "Pure no_std kernel core for cycles-rs (CPU + GPU compilable)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

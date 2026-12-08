@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-scene"
+edition.workspace = true
 description = "Host scene compiler for cycles-rs (Stage 2+)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

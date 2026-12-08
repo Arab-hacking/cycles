@@ -9,6 +9,7 @@
 
 [package]
 name = "cycles-math"
+edition.workspace = true
 description = "Math primitives for cycles-rs (glam-based, no_std-compatible)"
 # OSS-Libre: port of Blender Cycles math library
 license = "Apache-2.0"

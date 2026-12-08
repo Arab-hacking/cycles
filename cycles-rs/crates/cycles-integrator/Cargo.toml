@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-integrator"
+edition.workspace = true
 description = "Wavefront path-tracing integrator for cycles-rs (Stage 4)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-app"
+edition.workspace = true
 description = "cycles-rs standalone binary (Cornell Box smoke test)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"

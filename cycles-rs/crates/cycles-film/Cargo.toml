@@ -5,6 +5,7 @@
 
 [package]
 name = "cycles-film"
+edition.workspace = true
 description = "Film buffers and AOVs for cycles-rs (Stage 5)"
 license = "Apache-2.0"
 repository = "https://github.com/Arab-hacking/cycles"
