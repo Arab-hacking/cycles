@@ -43,11 +43,12 @@ pub struct Triangle {
 }
 
 /// A flattened BVH node (4-wide QBVH ready — see `cycles-bvh` stage 2).
-/// 32 bytes: two AABB children (each 16 bytes: min+max Vec3A) + bounds.
+/// 32 bytes: two `AABB` children (each 16 bytes for `min` and `max`
+/// `Vec3A`) + bounds.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
 pub struct BvhNode {
-    /// Child A (min.x, min.y, min.z, escape_index_or_primitive_offset).
+    /// Child A (`min.x`, `min.y`, `min.z`, `escape_index_or_primitive_offset`).
     pub child_a_min: Vec3A,
     /// Child A max + count.
     pub child_a_max: Vec3A,
@@ -74,7 +75,7 @@ pub struct Light {
     /// Power (watts) — for area lights `color * power` gives radiance.
     pub power: f32,
     pub radius: f32, // for area / spot lights
-    pub _pad: [f32; 2],
+    pub padding: [f32; 2],
 }
 
 /// Emission shader (background / emissive surface).
@@ -83,7 +84,7 @@ pub struct Light {
 pub struct Emission {
     pub color: Vec3A,
     pub strength: f32,
-    pub _pad: [f32; 3],
+    pub padding: [f32; 3],
 }
 
 /// Camera parameters for `init_from_camera` (stage 4).
@@ -96,14 +97,14 @@ pub struct KernelCamera {
     pub proj_matrix: Mat4,
     /// Camera position (world space).
     pub position: Vec3A,
-    pub _pad: f32,
+    pub padding: f32,
 }
 
 const DEFAULT_KERNEL_CAMERA: KernelCamera = KernelCamera {
     view_matrix: Mat4::IDENTITY,
     proj_matrix: Mat4::IDENTITY,
     position: Vec3A::ZERO,
-    _pad: 0.0,
+    padding: 0.0,
 };
 
 /// The immutable kernel context. Lifetime `'a` ties it to the scene's
@@ -132,7 +133,7 @@ pub struct KernelGlobals<'a> {
     pub vertices: &'a [Vertex],
     /// Flattened QBVH nodes (64-byte, 4-wide).
     pub qbvh_nodes: &'a [QbvhNode],
-    /// Flat primitive references (object_id, prim_id) indexed by QBVH leaves.
+    /// Flat primitive references (`object_id`, `prim_id`) indexed by QBVH leaves.
     pub primitives: &'a [PrimitiveRef],
     /// Point/area/spot lights.
     pub lights: &'a [Light],
@@ -152,7 +153,7 @@ pub struct KernelGlobals<'a> {
     pub max_closures: u32,
 }
 
-impl<'a> Default for KernelGlobals<'a> {
+impl Default for KernelGlobals<'_> {
     fn default() -> Self {
         Self {
             triangles: &[],
@@ -177,7 +178,7 @@ impl Default for KernelCamera {
             view_matrix: Mat4::IDENTITY,
             proj_matrix: Mat4::IDENTITY,
             position: Vec3A::ZERO,
-            _pad: 0.0,
+            padding: 0.0,
         }
     }
 }
@@ -189,7 +190,7 @@ impl Default for Light {
             color: Vec3A::ZERO,
             power: 0.0,
             radius: 0.0,
-            _pad: [0.0; 2],
+            padding: [0.0; 2],
         }
     }
 }
@@ -199,7 +200,7 @@ impl Default for Emission {
         Self {
             color: Vec3A::ZERO,
             strength: 0.0,
-            _pad: [0.0; 3],
+            padding: [0.0; 3],
         }
     }
 }
@@ -230,19 +231,24 @@ impl Default for Vertex {
     }
 }
 
-impl<'a> KernelGlobals<'a> {
+impl KernelGlobals<'_> {
     /// `kernel_data_fetch`-style accessor: fetch a triangle by index with
     /// bounds-checking in debug, unchecked in release (matching Cycles'
     /// device-side direct array indexing).
+    #[must_use]
     #[inline(always)]
     pub fn triangle(&self, index: u32) -> Option<&Triangle> {
         self.triangles.get(index as usize)
     }
 
+    #[must_use]
+
     #[inline(always)]
     pub fn vertex(&self, index: u32) -> Option<&Vertex> {
         self.vertices.get(index as usize)
     }
+
+    #[must_use]
 
     #[inline(always)]
     pub fn light(&self, index: LightId) -> Option<&Light> {
@@ -250,12 +256,14 @@ impl<'a> KernelGlobals<'a> {
     }
 
     /// Number of lights (Cycles `light_count`).
+    #[must_use]
     #[inline(always)]
     pub fn light_count(&self) -> u32 {
         self.lights.len() as u32
     }
 
     /// Whether the scene contains any emissive geometry/background.
+    #[must_use]
     #[inline(always)]
     pub fn has_emission(&self) -> bool {
         !self.emissions.is_empty()
@@ -264,6 +272,7 @@ impl<'a> KernelGlobals<'a> {
 
 /// Build a `KernelGlobals` from compiled scene buffers. This is the host-side
 /// entry point called once after `Scene::update` (stage 2+).
+#[must_use]
 pub fn build_globals<'a>(
     triangles: &'a [Triangle],
     vertices: &'a [Vertex],
@@ -324,7 +333,7 @@ mod tests {
             color: Vec3A::ONE,
             power: 100.0,
             radius: 0.0,
-            _pad: [0.0; 2],
+            padding: [0.0; 2],
         };
         let cam = KernelCamera::default();
         let bytes: [u32; 4] = [1, 2, 3, 4];

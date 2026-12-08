@@ -77,7 +77,7 @@ fn main() {
         color: Vec3A::new(20.0, 20.0, 20.0),
         power: 500.0,
         radius: 0.0,
-        _pad: [0.0; 2],
+        padding: [0.0; 2],
     }];
 
     let camera = KernelCamera {
