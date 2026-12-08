@@ -155,9 +155,7 @@ impl Scene {
     /// non-finite data, singular transforms, and `u32` index overflow return
     /// an error instead of panicking or silently producing bad geometry.
     #[must_use]
-    pub fn compile(
-        &mut self,
-    ) -> Result<cycles_core::KernelGlobals<'_>, SceneCompileError> {
+    pub fn compile(&mut self) -> Result<cycles_core::KernelGlobals<'_>, SceneCompileError> {
         self.compiled = false;
 
         let mut vertices: Vec<cycles_core::Vertex> = Vec::new();
@@ -357,7 +355,9 @@ mod tests {
 
         let world = globals.vertices[0].p;
         let local = globals.mesh_inv_transforms[0] * Vec4::new(world.x, world.y, world.z, 1.0);
-        assert!((Vec3A::new(local.x, local.y, local.z) - Vec3A::new(-1.0, -1.0, 0.0)).length() < 1e-5);
+        assert!(
+            (Vec3A::new(local.x, local.y, local.z) - Vec3A::new(-1.0, -1.0, 0.0)).length() < 1e-5
+        );
     }
 
     #[test]
