@@ -82,17 +82,29 @@ pub use shader_data::ShaderData;
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
 #[allow(non_camel_case_types)] // Preserve the upstream Cycles identifiers.
 pub enum PrimitiveType {
+    /// No primitive was hit.
     PRIMITIVE_NONE = 0,
+    /// Triangle primitive.
     PRIMITIVE_TRIANGLE = 1,
+    /// Quadrilateral primitive.
     PRIMITIVE_QUAD = 2,
+    /// Sphere primitive.
     PRIMITIVE_SPHERE = 3,
+    /// Disk primitive.
     PRIMITIVE_DISK = 4,
+    /// Box primitive.
     PRIMITIVE_BOX = 5,
+    /// Point-cloud primitive.
     PRIMITIVE_POINTCLOUD = 6,
+    /// Hair primitive.
     PRIMITIVE_HAIR = 7,
+    /// Curve primitive.
     PRIMITIVE_CURVE = 8,
+    /// Volume primitive.
     PRIMITIVE_VOLUME = 9,
+    /// Bounding-volume hierarchy primitive.
     PRIMITIVE_BVH = 10,
+    /// Instance primitive.
     PRIMITIVE_INSTANCE = 11,
 }
 
@@ -102,15 +114,25 @@ pub enum PrimitiveType {
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
 #[allow(non_camel_case_types)] // Preserve the upstream Cycles identifiers.
 pub enum RayVisibility {
+    /// Not visible to any ray type.
     NONE = 0,
+    /// Visible to camera rays.
     CAMERA = 1 << 0,
+    /// Visible to transmission rays.
     TRANSMIT = 1 << 1,
+    /// Visible to diffuse rays.
     DIFFUSE = 1 << 2,
+    /// Visible to glossy rays.
     GLOSSY = 1 << 3,
+    /// Visible to volume-scattering rays.
     VOLUME_SCATTER = 1 << 4,
+    /// Blocks opaque shadow rays.
     SHADOW_OPAQUE = 1 << 5,
+    /// Blocks transparent shadow rays.
     SHADOW_TRANSPARENT = 1 << 6,
+    /// Combined opaque and transparent shadow visibility mask.
     SHADOW = (1 << 5) | (1 << 6),
+    /// Visible to ray-cast queries.
     RAYCAST = 1 << 7,
 }
 

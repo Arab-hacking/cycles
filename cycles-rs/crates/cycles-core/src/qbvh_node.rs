@@ -136,7 +136,7 @@ impl QbvhNode {
         debug_assert!(i < 4);
         let c = &self.children[i];
         let scale = scene_max - scene_min;
-        let to_f = |v: u16| v as f32 / 65535.0;
+        let to_f = |v: u16| f32::from(v) / 65_535.0;
         AABB::new(
             Vec3A::new(
                 scene_min.x + to_f(c.min_x) * scale.x,

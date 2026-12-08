@@ -73,7 +73,7 @@ pub struct Ray {
     pub time: f32,
     /// Padding to keep 16-byte alignment (Cycles uses the `w` lane of
     /// `float4` storage for this implicitly).
-    pub _pad0: f32,
+    pub padding: f32,
     /// Self-intersection avoidance data.
     pub self_prim: RaySelfPrimitives,
 }
@@ -89,7 +89,7 @@ impl Ray {
             tmin,
             tmax,
             time,
-            _pad0: 0.0,
+            padding: 0.0,
             self_prim: RaySelfPrimitives::NONE,
         }
     }
@@ -114,7 +114,7 @@ impl Ray {
             tmin,
             tmax,
             time,
-            _pad0: 0.0,
+            padding: 0.0,
             self_prim: RaySelfPrimitives {
                 prim,
                 object,
