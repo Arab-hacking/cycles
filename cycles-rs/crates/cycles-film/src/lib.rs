@@ -278,9 +278,8 @@ pub fn blackman_harris_1d(x: f32) -> f32 {
     if x >= 1.0 {
         return 0.0;
     }
-    let x2 = x * x;
-    let x4 = x2 * x2;
-    A0 - A1 * x2 + A2 * x4 - A3 * x4 * x2
+    let phase = core::f32::consts::PI * x;
+    A0 + A1 * phase.cos() + A2 * (2.0 * phase).cos() + A3 * (3.0 * phase).cos()
 }
 
 /// Blackman-Harris 2D filter weight at pixel offset `(dx, dy)` in [-1, 1]^2.
