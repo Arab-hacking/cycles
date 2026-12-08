@@ -192,6 +192,8 @@ impl Film {
     /// Commit all accumulated samples: divide running sums by
     /// `sample_count` to produce the final image. Call after each
     /// progressive pass (or after all passes for a final image).
+    // Converting sample counts to f32 matches the single-precision film data.
+    #[allow(clippy::cast_precision_loss)]
     pub fn commit(&mut self) {
         for p in &mut self.pixels {
             if p.sample_count > 0 {
@@ -221,12 +223,8 @@ impl Film {
             *p = FilmPixel::default();
         }
         if self.denoising {
-            for a in &mut self.denoise_albedo {
-                *a = Vec3A::ZERO;
-            }
-            for n in &mut self.denoise_normal {
-                *n = Vec3A::ZERO;
-            }
+            self.denoise_albedo.fill(Vec3A::ZERO);
+            self.denoise_normal.fill(Vec3A::ZERO);
         }
     }
 
@@ -271,14 +269,15 @@ impl Default for Film {
 #[must_use]
 #[inline(always)]
 pub fn blackman_harris_1d(x: f32) -> f32 {
-    let x = x.abs();
-    if x >= 1.0 {
-        return 0.0;
-    }
     const A0: f32 = 0.35875;
     const A1: f32 = 0.48829;
     const A2: f32 = 0.14128;
     const A3: f32 = 0.01168;
+
+    let x = x.abs();
+    if x >= 1.0 {
+        return 0.0;
+    }
     let x2 = x * x;
     let x4 = x2 * x2;
     A0 - A1 * x2 + A2 * x4 - A3 * x4 * x2
@@ -302,10 +301,10 @@ pub fn filter_pixel(sample: impl Fn(f32, f32) -> Vec3A) -> (Vec3A, f32) {
     let mut sum = Vec3A::ZERO;
     let mut wsum = 0.0;
     // 3x3 tap, offsets in {-1, 0, 1}.
-    for dy in -1..=1 {
-        for dx in -1..=1 {
-            let w = blackman_harris_2d(dx as f32, dy as f32);
-            sum += sample(dx as f32, dy as f32) * w;
+    for dy in [-1.0, 0.0, 1.0] {
+        for dx in [-1.0, 0.0, 1.0] {
+            let w = blackman_harris_2d(dx, dy);
+            sum += sample(dx, dy) * w;
             wsum += w;
         }
     }
