@@ -127,8 +127,8 @@ pub fn intersect_any<'a>(bvh: &BVH<'a>, ray: &Ray) -> bool {
 }
 
 /// SIMD-accelerated traversal: tests all 4 child AABBs at once using
-//! `std::simd::f32x4`. When portable SIMD is unavailable this delegates
-//! to the scalar [`intersect`] above, which is correct on all targets.
+/// `std::simd::f32x4`. When portable SIMD is unavailable this delegates
+/// to the scalar [`intersect`] above, which is correct on all targets.
 #[cfg(portable_simd)]
 pub fn intersect_simd<'a>(bvh: &BVH<'a>, ray: &Ray) -> Option<Hit> {
     // Delegate to the scalar implementation for correctness; the

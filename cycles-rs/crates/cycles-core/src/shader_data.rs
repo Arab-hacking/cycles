@@ -3,12 +3,12 @@
 //!
 //! Port of Blender Cycles `struct ShaderData` (types.h:1061, `ccl_align(16)`)
 //! and the setup flow in `src/kernel/geom/shader_data.h`
-/// (`shader_setup_from_ray` / `shader_setup_from_sample`).
+//! (`shader_setup_from_ray` / `shader_setup_from_sample`).
 //!
 //! `ShaderData` is a fixed-size, cache-line-friendly struct: all fields are
-/// inline (no `Vec`, no `Box`, no `Arc<Mutex<T>>`), so a whole
-/// `ShaderData` fits comfortably in L1 and can be copied between wavefront
-/// stages without pointer chasing.
+//! inline (no `Vec`, no `Box`, no `Arc<Mutex<T>>`), so a whole
+//! `ShaderData` fits comfortably in L1 and can be copied between wavefront
+//! stages without pointer chasing.
 
 use crate::{CLOSURE_WEIGHT_CUTOFF, Hit, MAX_CLOSURES, Mat4, Quat, RayVisibility, Vec3A};
 
