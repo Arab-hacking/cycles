@@ -45,7 +45,7 @@ use cycles_core::{
     ShaderData,
 };
 use cycles_math::Vec3A;
-use cycles_svm::{Closure, ClosurePool, ClosureType, SvmProgram, SvmVm};
+use cycles_svm::{ClosurePool, ClosureType, SvmProgram, SvmVm};
 
 // ---------------------------------------------------------------------------
 // Path state — SoA layout for wavefront processing.
@@ -400,28 +400,22 @@ impl IntegratorStage for ShadeSurface {
             let hit_point = f.ray.at(t);
 
             // Build ShaderData from the hit.
+            let mut hit = Hit::NONE;
+            hit.t = t;
+            hit.u = u;
+            hit.v = v;
+            hit.prim = 0; // filled by AccelStructure in stage 2
+            hit.object = 0;
+            hit.type_ = cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE;
+            hit.visibility = *f.visibility;
+            hit.n_geom = Vec3A::Z;
+            hit.n_shade = Vec3A::Z;
             let mut sd = ShaderData::new();
-            sd.setup_from_ray(
-                &Hit {
-                    t,
-                    u,
-                    v,
-                    prim: 0, // filled by AccelStructure in stage 2
-                    object: 0,
-                    type_: cycles_core::PrimitiveType::PRIMITIVE_TRIANGLE,
-                    visibility: *f.visibility,
-                    n_geom: Vec3A::Z,
-                    n_shade: Vec3A::Z,
-                    _pad: [0; 2],
-                },
-                hit_point,
-                -f.ray.d,
-                *f.rng_state,
-            );
+            sd.setup_from_ray(&hit, hit_point, -f.ray.d, *f.rng_state);
 
             // Run SVM if a surface program is bound.
             if let Some(prog) = &self.surface_program {
-                let mut sockets = cycles_svm::SocketPool::new();
+                let sockets = cycles_svm::SocketPool::new();
                 let mut pool = ClosurePool::new();
                 if vm.execute(prog, &sockets, &mut pool) {
                     // Accumulate emission from closures.
@@ -448,8 +442,8 @@ impl IntegratorStage for ShadeSurface {
                     f.ray.time,
                 );
                 offset_ray(&mut next_ray, Vec3A::Z); // placeholder normal
-                f.ray = next_ray;
-                f.bounce += 1;
+                *f.ray = next_ray;
+                *f.bounce += 1;
                 active += 1;
             }
         }
@@ -598,14 +592,14 @@ impl SobolSampler {
     /// Placeholder: XOR-based hash of pixel + sample + dimension.
     pub fn next_1d(&mut self) -> f32 {
         let mut h = self.pixel_x
-            ^ self.pixel_y.wrapping_shift(16)
-            ^ self.sample_index.wrapping_mul(0x9E3779B9)
-            ^ self.dimension.wrapping_mul(0xFF51AFD7);
-        h = h.wrapping_mul(0x85EBCA6B);
+            ^ self.pixel_y.wrapping_shl(16)
+            ^ self.sample_index.wrapping_mul(0x9E37_79B9)
+            ^ self.dimension.wrapping_mul(0xFF51_AFD7);
+        h = h.wrapping_mul(0x85EB_CA6B);
         h ^= h >> 16;
-        h = h.wrapping_mul(0xC2B2AE35);
+        h = h.wrapping_mul(0xC2B2_AE35);
         h ^= h >> 16;
-        (h as f32) * (1.0 / 4294967296.0)
+        f32::from_bits(0x3F80_0000 | (h >> 9)) - 1.0
     }
 
     pub fn advance_dimension(&mut self) {
