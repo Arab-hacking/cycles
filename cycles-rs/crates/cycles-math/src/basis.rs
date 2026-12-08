@@ -129,7 +129,7 @@ mod tests {
             Vec3A::new(0.0, 0.0, 1.0),
             Vec3A::new(1.0, 1.0, 1.0).normalize(),
             Vec3A::new(0.267, 0.535, 0.802).normalize(),
-            Vec3A::new(-0.577, 0.577, 0.577), // near (±1,±1,±1) fallback path
+            Vec3A::new(-0.577, 0.577, 0.577).normalize(), // approximate diagonal
         ] {
             let basis = OrthonormalBasis::from_normal(n);
             // n is unit.
