@@ -282,7 +282,8 @@ mod tests {
     fn build_empty() {
         let bvh = build(&[], &[], 4);
         assert_eq!(bvh.nodes.len(), 0);
-        assert_eq!(bvh.bounds, AABB::EMPTY);
+        assert_eq!(bvh.bounds.min, AABB::EMPTY.min);
+        assert_eq!(bvh.bounds.max, AABB::EMPTY.max);
     }
 
     #[test]

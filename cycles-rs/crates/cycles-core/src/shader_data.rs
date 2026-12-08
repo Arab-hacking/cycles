@@ -290,18 +290,16 @@ mod tests {
     #[test]
     fn setup_from_ray_initializes_fields() {
         let mut sd = ShaderData::new();
-        let hit = Hit {
-            t: 5.0,
-            u: 0.3,
-            v: 0.2,
-            prim: 7,
-            object: 3,
-            type_: PrimitiveType::PRIMITIVE_TRIANGLE,
-            visibility: RayVisibility::CAMERA,
-            n_geom: Vec3A::new(0.0, 1.0, 0.0),
-            n_shade: Vec3A::new(0.0, 1.0, 0.0),
-            _pad: [0.0; 2],
-        };
+        let mut hit = Hit::NONE;
+        hit.t = 5.0;
+        hit.u = 0.3;
+        hit.v = 0.2;
+        hit.prim = 7;
+        hit.object = 3;
+        hit.type_ = PrimitiveType::PRIMITIVE_TRIANGLE;
+        hit.visibility = RayVisibility::CAMERA;
+        hit.n_geom = Vec3A::new(0.0, 1.0, 0.0);
+        hit.n_shade = Vec3A::new(0.0, 1.0, 0.0);
         sd.setup_from_ray(
             &hit,
             Vec3A::new(1.5, 0.6, 1.0),

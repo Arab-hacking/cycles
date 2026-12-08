@@ -1033,7 +1033,7 @@ mod tests {
         program.emit(SvmInstruction::op(SvmOpcode::Return), None);
 
         let mut sockets = SocketPool::new();
-        sockets.set(3, 0.75);
+        assert!(sockets.set(3, 0.75));
         let mut pool = ClosurePool::new();
         let mut vm = SvmVm::new();
         assert!(vm.execute(&program, &sockets, &mut pool));
