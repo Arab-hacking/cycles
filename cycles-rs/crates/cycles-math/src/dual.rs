@@ -34,12 +34,18 @@ impl<T: Dual1Arithmetic> Dual1<T> {
     /// Create a dual number representing an independent variable `x`
     /// (derivative `dx = 1`).
     pub fn var(x: T) -> Self {
-        Self { val: x, dx: T::one() }
+        Self {
+            val: x,
+            dx: T::one(),
+        }
     }
 
     /// Create a constant dual number (derivative `dx = 0`).
     pub const fn val(x: T) -> Self {
-        Self { val: x, dx: T::zero() }
+        Self {
+            val: x,
+            dx: T::zero(),
+        }
     }
 }
 
@@ -55,32 +61,56 @@ pub trait Dual1Arithmetic: Copy {
 
 impl Dual1Arithmetic for f32 {
     #[inline(always)]
-    fn zero() -> Self { 0.0 }
+    fn zero() -> Self {
+        0.0
+    }
     #[inline(always)]
-    fn one() -> Self { 1.0 }
+    fn one() -> Self {
+        1.0
+    }
     #[inline(always)]
-    fn add(self, o: Self) -> Self { self + o }
+    fn add(self, o: Self) -> Self {
+        self + o
+    }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self { self - o }
+    fn sub(self, o: Self) -> Self {
+        self - o
+    }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self { self * o }
+    fn mul(self, o: Self) -> Self {
+        self * o
+    }
     #[inline(always)]
-    fn div(self, o: Self) -> Self { self / o }
+    fn div(self, o: Self) -> Self {
+        self / o
+    }
 }
 
 impl Dual1Arithmetic for Vec3A {
     #[inline(always)]
-    fn zero() -> Self { Vec3A::ZERO }
+    fn zero() -> Self {
+        Vec3A::ZERO
+    }
     #[inline(always)]
-    fn one() -> Self { Vec3A::ONE }
+    fn one() -> Self {
+        Vec3A::ONE
+    }
     #[inline(always)]
-    fn add(self, o: Self) -> Self { self + o }
+    fn add(self, o: Self) -> Self {
+        self + o
+    }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self { self - o }
+    fn sub(self, o: Self) -> Self {
+        self - o
+    }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self { self * o }
+    fn mul(self, o: Self) -> Self {
+        self * o
+    }
     #[inline(always)]
-    fn div(self, o: Self) -> Self { self / o }
+    fn div(self, o: Self) -> Self {
+        self / o
+    }
 }
 
 // ---- Dual1 arithmetic: (u+v)' = u' + v', (u*v)' = u'v + uv', etc. ----
@@ -127,11 +157,7 @@ impl<T: Dual1Arithmetic> std::ops::Div for Dual1<T> {
         let v2 = rhs.val.mul(rhs.val);
         Self {
             val: self.val.div(rhs.val),
-            dx: self
-                .dx
-                .mul(rhs.val)
-                .sub(self.val.mul(rhs.dx))
-                .div(v2),
+            dx: self.dx.mul(rhs.val).sub(self.val.mul(rhs.dx)).div(v2),
         }
     }
 }
@@ -152,17 +178,29 @@ pub struct Dual2<T> {
 impl<T: Dual2Arithmetic> Dual2<T> {
     /// Independent variable `x`: `(x, dx=1, dy=0)`.
     pub fn var_x(x: T) -> Self {
-        Self { val: x, dx: T::one(), dy: T::zero() }
+        Self {
+            val: x,
+            dx: T::one(),
+            dy: T::zero(),
+        }
     }
 
     /// Independent variable `y`: `(y, dx=0, dy=1)`.
     pub fn var_y(y: T) -> Self {
-        Self { val: y, dx: T::zero(), dy: T::one() }
+        Self {
+            val: y,
+            dx: T::zero(),
+            dy: T::one(),
+        }
     }
 
     /// Constant `(c, 0, 0)`.
     pub const fn val(c: T) -> Self {
-        Self { val: c, dx: T::zero(), dy: T::zero() }
+        Self {
+            val: c,
+            dx: T::zero(),
+            dy: T::zero(),
+        }
     }
 }
 
@@ -177,32 +215,56 @@ pub trait Dual2Arithmetic: Copy {
 
 impl Dual2Arithmetic for f32 {
     #[inline(always)]
-    fn zero() -> Self { 0.0 }
+    fn zero() -> Self {
+        0.0
+    }
     #[inline(always)]
-    fn one() -> Self { 1.0 }
+    fn one() -> Self {
+        1.0
+    }
     #[inline(always)]
-    fn add(self, o: Self) -> Self { self + o }
+    fn add(self, o: Self) -> Self {
+        self + o
+    }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self { self - o }
+    fn sub(self, o: Self) -> Self {
+        self - o
+    }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self { self * o }
+    fn mul(self, o: Self) -> Self {
+        self * o
+    }
     #[inline(always)]
-    fn div(self, o: Self) -> Self { self / o }
+    fn div(self, o: Self) -> Self {
+        self / o
+    }
 }
 
 impl Dual2Arithmetic for Vec3A {
     #[inline(always)]
-    fn zero() -> Self { Vec3A::ZERO }
+    fn zero() -> Self {
+        Vec3A::ZERO
+    }
     #[inline(always)]
-    fn one() -> Self { Vec3A::ONE }
+    fn one() -> Self {
+        Vec3A::ONE
+    }
     #[inline(always)]
-    fn add(self, o: Self) -> Self { self + o }
+    fn add(self, o: Self) -> Self {
+        self + o
+    }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self { self - o }
+    fn sub(self, o: Self) -> Self {
+        self - o
+    }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self { self * o }
+    fn mul(self, o: Self) -> Self {
+        self * o
+    }
     #[inline(always)]
-    fn div(self, o: Self) -> Self { self / o }
+    fn div(self, o: Self) -> Self {
+        self / o
+    }
 }
 
 impl<T: Dual2Arithmetic> std::ops::Add for Dual2<T> {
