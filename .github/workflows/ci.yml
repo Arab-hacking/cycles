@@ -2,9 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [arena/298bffbe-cycles]
   pull_request:
-    branches: [arena/298bffbe-cycles, main]
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -32,11 +31,36 @@ jobs:
       - name: Check formatting (show diff on failure)
         run: |
           cargo fmt --all
-          git diff --exit-code || {
-            echo "=== rustfmt wants the following changes ==="
-            git diff
-            exit 1
-          }
+          if git diff --quiet; then
+            exit 0
+          fi
+          echo "=== rustfmt wants the following changes ==="
+          git diff
+          python3 - <<'PY'
+          import re
+          import subprocess
+
+          diff = subprocess.check_output(
+              ["git", "diff", "--no-ext-diff", "--unified=2"], text=True
+          )
+          for file_diff in re.split(r"(?=^diff --git )", diff, flags=re.MULTILINE):
+              match = re.search(r"^diff --git a/(.+) b/(.+)$", file_diff, re.MULTILINE)
+              if match is None:
+                  continue
+              path = match.group(2)
+              message = "rustfmt requested changes:\n" + file_diff.strip()
+              message = (
+                  message.replace("%", "%25")
+                  .replace("\r", "%0D")
+                  .replace("\n", "%0A")
+                  .replace(":", "%3A")
+                  .replace(",", "%2C")
+              )
+              print(
+                  f"::error file=cycles-rs/{path},title=rustfmt requested changes::{message}"
+              )
+          PY
+          exit 1
         working-directory: cycles-rs
 
       - name: Run clippy (lints)
