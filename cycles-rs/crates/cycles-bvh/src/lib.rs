@@ -224,15 +224,11 @@ mod tests {
             prim_id: 0,
         }];
         let bvh = BVH::build(&triangles, &vertices, 4);
-        let ray = Ray::new(
-            Vec3A::new(0.0, 0.0, -5.0),
-            Vec3A::Z,
-            0.001,
-            100.0,
-            0.0,
-        );
+        let ray = Ray::new(Vec3A::new(0.0, 0.0, -5.0), Vec3A::Z, 0.001, 100.0, 0.0);
 
-        let hit = bvh.intersect(&ray, &cycles_core::KernelGlobals::default()).unwrap();
+        let hit = bvh
+            .intersect(&ray, &cycles_core::KernelGlobals::default())
+            .unwrap();
 
         assert!((hit.u - 0.25).abs() < 1e-5);
         assert!((hit.v - 0.5).abs() < 1e-5);

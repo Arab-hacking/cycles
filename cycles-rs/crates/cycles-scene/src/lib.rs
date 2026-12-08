@@ -449,11 +449,7 @@ mod tests {
             ],
             vec![[0, 1, 2]],
         );
-        mesh.vertex_normals = vec![
-            Vec3A::new(1.0, 1.0, 0.0),
-            Vec3A::Z,
-            Vec3A::Z,
-        ];
+        mesh.vertex_normals = vec![Vec3A::new(1.0, 1.0, 0.0), Vec3A::Z, Vec3A::Z];
         mesh.vertex_uvs = vec![
             Vec2::new(0.0, 0.0),
             Vec2::new(1.0, 0.0),

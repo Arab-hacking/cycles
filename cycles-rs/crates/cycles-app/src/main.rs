@@ -96,7 +96,7 @@ fn main() {
 
     // KernelGlobals borrows BVH's node/primitive slices (all locals, same lifetime).
     let globals: KernelGlobals = build_globals(
-        &[], // triangles (BVH owns the traversal refs here)
+        &[],       // triangles (BVH owns the traversal refs here)
         &vertices, // shared vertex attributes for shading setup
         &bvh.nodes,
         &primitives,
