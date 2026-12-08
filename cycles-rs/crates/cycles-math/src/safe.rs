@@ -23,6 +23,7 @@ use crate::FLT_EPSILON;
 ///
 /// Cycles' `safe_sqrtf` clamps the argument to `[0, ∞)` before taking the
 /// square root, so `sqrt(-1e-7)` returns `0.0` instead of `NaN`.
+#[must_use]
 #[inline(always)]
 pub fn safe_sqrt(f: f32) -> f32 {
     f.max(0.0).sqrt()
@@ -32,6 +33,7 @@ pub fn safe_sqrt(f: f32) -> f32 {
 ///
 /// Cycles' `safe_acosf` clamps to `[-1, 1]` so that rounding error from
 /// dot products (e.g. `dot(N, Wi)` slightly > 1) never produces NaN.
+#[must_use]
 #[inline(always)]
 pub fn safe_acos(f: f32) -> f32 {
     f.clamp(-1.0, 1.0).acos()
@@ -40,6 +42,7 @@ pub fn safe_acos(f: f32) -> f32 {
 /// `asin(clamp(f, -1.0, 1.0))` — domain-safe arc-sine.
 ///
 /// Mirrors Cycles' `safe_asinf`.
+#[must_use]
 #[inline(always)]
 pub fn safe_asin(f: f32) -> f32 {
     f.clamp(-1.0, 1.0).asin()
@@ -50,6 +53,7 @@ pub fn safe_asin(f: f32) -> f32 {
 /// Cycles' `safe_divide` is used for safe reciprocal computations where the
 /// denominator may legitimately be zero (e.g. normalization of a zero
 /// vector).
+#[must_use]
 #[inline(always)]
 pub fn safe_divide(a: f32, b: f32) -> f32 {
     if b.abs() > f32::MIN_POSITIVE {
@@ -65,6 +69,7 @@ pub fn safe_divide(a: f32, b: f32) -> f32 {
 ///
 /// Mirrors Cycles' `safe_powf`, used for roughness-to-exponent conversion
 /// and Fresnel falloff where negative bases must not produce NaN.
+#[must_use]
 #[inline(always)]
 pub fn safe_pow(x: f32, y: f32) -> f32 {
     if x < 0.0 && (y - y.round()).abs() > FLT_EPSILON {
@@ -80,6 +85,7 @@ pub fn safe_pow(x: f32, y: f32) -> f32 {
 ///
 /// Mirrors Cycles' `inversesqrtf`. Returns `0.0` for non-positive input so
 /// normalization of a degenerate vector yields a zero vector instead of NaN.
+#[must_use]
 #[inline(always)]
 pub fn inverse_sqrt(f: f32) -> f32 {
     if f <= 0.0 {
@@ -90,6 +96,7 @@ pub fn inverse_sqrt(f: f32) -> f32 {
 }
 
 /// Clamp a value to `[0, 1]` — alias for readability in color math.
+#[must_use]
 #[inline(always)]
 pub fn saturate(f: f32) -> f32 {
     f.clamp(0.0, 1.0)

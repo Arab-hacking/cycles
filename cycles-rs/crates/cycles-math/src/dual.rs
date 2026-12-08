@@ -24,8 +24,11 @@ use glam::Vec3A;
 /// here we support `f32` and `Vec3A` (the hot cases for texture gradients).
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
+#[must_use]
 pub struct Dual1<T> {
+    /// The primal value.
     pub val: T,
+    /// The derivative with respect to the independent variable.
     pub dx: T,
 }
 
@@ -50,16 +53,22 @@ impl<T: Dual1Arithmetic> Dual1<T> {
 
 /// Arithmetic traits for dual-number value types.
 pub trait Dual1Arithmetic: Copy {
+    /// Return the additive identity.
     #[must_use]
     fn zero() -> Self;
+    /// Return the multiplicative identity.
     #[must_use]
     fn one() -> Self;
+    /// Add two values.
     #[must_use]
     fn add(self, other: Self) -> Self;
+    /// Subtract another value.
     #[must_use]
     fn sub(self, other: Self) -> Self;
+    /// Multiply by another value.
     #[must_use]
     fn mul(self, other: Self) -> Self;
+    /// Divide by another value.
     #[must_use]
     fn div(self, other: Self) -> Self;
 }
@@ -174,9 +183,13 @@ impl<T: Dual1Arithmetic> core::ops::Div for Dual1<T> {
 /// texture differentiation.
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
+#[must_use]
 pub struct Dual2<T> {
+    /// The primal value.
     pub val: T,
+    /// The derivative with respect to `x`.
     pub dx: T,
+    /// The derivative with respect to `y`.
     pub dy: T,
 }
 
@@ -210,16 +223,22 @@ impl<T: Dual2Arithmetic> Dual2<T> {
 }
 
 pub trait Dual2Arithmetic: Copy {
+    /// Return the additive identity.
     #[must_use]
     fn zero() -> Self;
+    /// Return the multiplicative identity.
     #[must_use]
     fn one() -> Self;
+    /// Add two values.
     #[must_use]
     fn add(self, other: Self) -> Self;
+    /// Subtract another value.
     #[must_use]
     fn sub(self, other: Self) -> Self;
+    /// Multiply by another value.
     #[must_use]
     fn mul(self, other: Self) -> Self;
+    /// Divide by another value.
     #[must_use]
     fn div(self, other: Self) -> Self;
 }
