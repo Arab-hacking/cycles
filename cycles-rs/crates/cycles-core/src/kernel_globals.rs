@@ -159,9 +159,10 @@ pub struct KernelGlobals<'a> {
     pub camera: &'a KernelCamera,
     /// SVM bytecode (flat `Vec<u32>` compiled from shader graphs).
     pub svm_bytecode: &'a [u32],
-    /// Per-mesh transform (object -> world).
+    /// Per-mesh object-to-world transform, retained for object-space shading.
+    /// Compiled vertex positions are already in world space.
     pub mesh_transforms: &'a [Mat4],
-    /// Per-mesh inverse transform (world -> object).
+    /// Per-mesh inverse transform (world -> object) for object-space shading.
     pub mesh_inv_transforms: &'a [Mat4],
     /// Global scene flags (features enabled, max closures, etc.).
     pub features: u32,

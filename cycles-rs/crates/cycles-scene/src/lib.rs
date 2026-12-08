@@ -2,9 +2,10 @@
 //!
 //! Host-side scene graph compiler for [`cycles-rs`] (Stage 2+).
 //!
-//! Compiles meshes, shaders, lights, and cameras into flat SoA arrays
-//! consumed by `cycles_core::KernelGlobals`. Stage 2 implements the BVH
-//! builder and the `Scene::update` compilation pass.
+//! Validates and compiles meshes, lights, and cameras into flat SoA arrays
+//! consumed by `cycles_core::KernelGlobals`. Mesh transforms are applied
+//! during flattening; the separate `cycles-bvh` crate builds acceleration
+//! structures over the compiled geometry.
 //!
 //! The compiled buffers are owned by `Scene`, and `KernelGlobals` borrows
 //! them with the lifetime of `&Scene` — no dangling references, no heap
