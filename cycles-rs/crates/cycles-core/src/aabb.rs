@@ -24,11 +24,13 @@ impl AABB {
         max: Vec3A::new(f32::MIN, f32::MIN, f32::MIN),
     };
 
+    #[must_use]
     pub fn new(min: Vec3A, max: Vec3A) -> Self {
         Self { min, max }
     }
 
     /// Union of two AABBs.
+    #[must_use]
     #[inline(always)]
     pub fn union(a: AABB, b: AABB) -> Self {
         Self {
@@ -45,6 +47,7 @@ impl AABB {
     }
 
     /// Surface area of the box (used by SAH builder).
+    #[must_use]
     #[inline(always)]
     pub fn surface_area(&self) -> f32 {
         let d = self.max - self.min;
@@ -55,12 +58,14 @@ impl AABB {
     }
 
     /// Centroid of the box.
+    #[must_use]
     #[inline(always)]
     pub fn centroid(&self) -> Vec3A {
         (self.min + self.max) * 0.5
     }
 
     /// Whether the box is valid (non-empty, finite).
+    #[must_use]
     #[inline(always)]
     pub fn is_valid(&self) -> bool {
         self.min.x.is_finite()
@@ -79,6 +84,7 @@ impl AABB {
     ///
     /// Mirrors Cycles' `bvh_intersect_aabb` / slab intersection used in
     /// BVH traversal.
+    #[must_use]
     #[inline(always)]
     pub fn ray_intersect(&self, ray: &crate::Ray) -> Option<(f32, f32)> {
         let mut tmin = ray.tmin;

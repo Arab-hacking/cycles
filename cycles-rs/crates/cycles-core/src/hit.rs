@@ -22,7 +22,7 @@ use bytemuck::Zeroable;
 ///
 /// Cycles fills `Intersection{object, prim, type=PRIMITIVE_TRIANGLE, u, v, t}`
 /// after `triangle_intersect` passes the visibility test. Here `Hit` is a
-/// plain value type (no heap, no pointers) so it can live in SoA hit
+/// plain value type (no heap, no pointers) so it can live in `SoA` hit
 /// buffers and be passed by value through the wavefront stages.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Zeroable)]
@@ -67,12 +67,14 @@ impl Hit {
     };
 
     /// Whether this hit represents a real intersection (`t != f32::MAX`).
+    #[must_use]
     #[inline(always)]
     pub fn is_hit(&self) -> bool {
         self.t < f32::MAX
     }
 
     /// Barycentric weight of vertex 0: `w = 1 - u - v`.
+    #[must_use]
     #[inline(always)]
     pub fn w(&self) -> f32 {
         1.0 - self.u - self.v

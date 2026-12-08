@@ -10,7 +10,7 @@
 //! global `ccl_global KernelGlobals *kg` pointer.
 //!
 //! Here `KernelGlobals<'a>` holds `&'a [T]` slices for every device array.
-//! After `Scene::update` compiles the scene into flat SoA buffers, a single
+//! After `Scene::update` compiles the scene into flat `SoA` buffers, a single
 //! `KernelGlobals` is handed to the kernel as an immutable context — no
 //! `Arc<Mutex<T>>`, no heap, no global mutable state. `KernelGlobals<'a>`
 //! is `Sync` and safe to share across rayon threads.
