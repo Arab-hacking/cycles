@@ -472,7 +472,7 @@ impl IntegratorStage for ShadeSurface {
                 let mut pool = ClosurePool::new();
                 if vm.execute(prog, &sockets, &mut pool) {
                     // Accumulate emission from closures.
-                    for c in pool.iter() {
+                    for c in &pool {
                         if c.type_id == ClosureType::Principled as u32
                             || c.type_id == ClosureType::Bsdf as u32
                         {
