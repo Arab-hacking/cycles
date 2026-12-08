@@ -418,17 +418,13 @@ impl IntegratorStage for IntersectClosest {
             if !*f.active {
                 continue;
             }
-            let hit = ctx.accel.intersect(f.ray, ctx.globals);
-            match hit {
-                Some(hit) => {
-                    f.ray.tmax = hit.t;
-                    *f.hit = hit;
-                    active += 1;
-                }
-                None => {
-                    *f.hit = Hit::NONE;
-                    *f.active = false;
-                }
+            if let Some(hit) = ctx.accel.intersect(f.ray, ctx.globals) {
+                f.ray.tmax = hit.t;
+                *f.hit = hit;
+                active += 1;
+            } else {
+                *f.hit = Hit::NONE;
+                *f.active = false;
             }
         }
         active
