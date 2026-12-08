@@ -48,6 +48,7 @@ impl ShaderClosure {
         }
     }
 
+    /// Whether this closure's weight exceeds the contribution cutoff.
     #[must_use]
     #[inline(always)]
     pub fn is_significant(&self) -> bool {
