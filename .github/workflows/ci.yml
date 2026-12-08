@@ -152,7 +152,31 @@ jobs:
         working-directory: cycles-rs
 
       - name: Run unit tests
-        run: cargo test --workspace
+        run: |
+          set +e
+          cargo test --workspace > /tmp/cargo-test.log 2>&1
+          test_status=$?
+          set -e
+          cat /tmp/cargo-test.log
+          if [ "$test_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          lines = Path("/tmp/cargo-test.log").read_text(errors="replace").splitlines()
+          summary = "\n".join(lines[-60:])
+          summary = summary[-3000:]
+          message = "cargo test failed. Tail of output:\n" + summary
+          message = (
+              message.replace("%", "%25")
+              .replace("\r", "%0D")
+              .replace("\n", "%0A")
+              .replace(":", "%3A")
+              .replace(",", "%2C")
+          )
+          print(f"::error title=cargo test failed::{message}")
+          PY
+          fi
+          exit "$test_status"
         working-directory: cycles-rs
 
       - name: Run smoke test binary
