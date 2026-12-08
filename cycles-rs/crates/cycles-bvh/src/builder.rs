@@ -305,18 +305,19 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::cast_precision_loss)]
     fn build_many_triangles() {
         let mut vertices: Vec<Vec3A> = Vec::new();
         let mut triangles: Vec<TriangleRef> = Vec::new();
-        for i in 0..64 {
+        for i in 0_u32..64 {
             let base = i * 3;
             vertices.push(Vec3A::new(i as f32, 0.0, 0.0));
             vertices.push(Vec3A::new(i as f32 + 1.0, 0.0, 0.0));
             vertices.push(Vec3A::new(i as f32, 1.0, 0.0));
             triangles.push(TriangleRef {
-                v: [base as u32, base as u32 + 1, base as u32 + 2],
+                v: [base, base + 1, base + 2],
                 object_id: 0,
-                prim_id: i as u32,
+                prim_id: i,
             });
         }
         let bvh = build(&triangles, &vertices, 4);
@@ -342,16 +343,17 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::cast_precision_loss)]
     fn sah_split_produces_valid_tree() {
-        let vertices: Vec<Vec3A> = (0..12)
+        let vertices: Vec<Vec3A> = (0_u32..12)
             .map(|i| Vec3A::new(i as f32 * 0.5, 0.0, 0.0))
             .collect();
         let mut triangles: Vec<TriangleRef> = Vec::new();
-        for i in 0..4 {
+        for i in 0_u32..4 {
             triangles.push(TriangleRef {
-                v: [i as u32 * 3, i as u32 * 3 + 1, i as u32 * 3 + 2],
+                v: [i * 3, i * 3 + 1, i * 3 + 2],
                 object_id: 0,
-                prim_id: i as u32,
+                prim_id: i,
             });
         }
         let bvh = build(&triangles, &vertices, 1);
