@@ -322,7 +322,7 @@ mod tests {
     fn shader_data_is_16_byte_aligned() {
         assert_eq!(core::mem::align_of::<ShaderData>(), 16);
         assert_eq!(core::mem::size_of::<ShaderData>() % 16, 0);
-        // Rough size check: should be a few cache lines, not huge.
-        assert!(core::mem::size_of::<ShaderData>() < 2048);
+        // The inline 64-closure pool keeps the whole state below 4 KiB.
+        assert!(core::mem::size_of::<ShaderData>() < 4096);
     }
 }

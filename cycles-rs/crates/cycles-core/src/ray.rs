@@ -196,10 +196,12 @@ impl DifferentialRay {
     pub fn from_compact(n: Vec3A, cone: Vec3A) -> (Vec3A, Vec3A) {
         // Build a basis around the normal and decompose the cone vector.
         let basis = OrthonormalBasis::from_normal(n);
-        // In compact form dP and dD are merged; here we split by projecting
-        // onto the tangent plane (dP) and along the ray (dD).
-        let d_p = basis.world_to_local(cone);
-        let d_d = Vec3A::ZERO; // compact form collapses dD into the cone
+        // In compact form dP and dD are merged; project into the tangent
+        // plane for dP and along the normal for dD, then return both in world
+        // space as expected by the ray differential fields.
+        let cone_local = basis.world_to_local(cone);
+        let d_p = basis.local_to_world(Vec3A::new(cone_local.x, cone_local.y, 0.0));
+        let d_d = basis.local_to_world(Vec3A::new(0.0, 0.0, cone_local.z));
         (d_p, d_d)
     }
 }
@@ -255,12 +257,15 @@ mod tests {
     #[test]
     fn from_compact_roundtrip() {
         let n = Vec3A::new(0.0, 1.0, 0.0);
-        let cone = Vec3A::new(0.3, 0.0, 0.4);
-        let (d_p, _d_d) = DifferentialRay::from_compact(n, cone);
-        // dP lies in the tangent plane (y == 0 for n = (0,1,0)).
+        let cone = Vec3A::new(0.3, 0.5, 0.4);
+        let (d_p, d_d) = DifferentialRay::from_compact(n, cone);
+        // dP lies in the tangent plane, while dD carries the normal component.
         assert!(d_p.y.abs() < f32::EPSILON);
         assert!((d_p.x - 0.3).abs() < f32::EPSILON);
         assert!((d_p.z - 0.4).abs() < f32::EPSILON);
+        assert!(d_d.x.abs() < f32::EPSILON);
+        assert!((d_d.y - 0.5).abs() < f32::EPSILON);
+        assert!(d_d.z.abs() < f32::EPSILON);
     }
 
     #[test]
