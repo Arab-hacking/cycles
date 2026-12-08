@@ -6,6 +6,7 @@
 //! needed for shading setup.
 
 use crate::{PrimitiveType, RayVisibility, Vec3A};
+
 use bytemuck::{Pod, Zeroable};
 
 /// The result of a ray–primitive intersection test.

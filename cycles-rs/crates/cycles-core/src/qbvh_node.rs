@@ -13,6 +13,7 @@
 //! be uploaded directly to GPU buffers.
 
 use crate::{AABB, Vec3A};
+
 use bytemuck::{Pod, Zeroable};
 
 /// One child of a QBVH node (16 bytes).

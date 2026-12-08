@@ -5,6 +5,7 @@
 //! scalar `Vec3A` ops when portable SIMD is unavailable.
 
 use crate::{BVH, TriangleRef};
+
 use cycles_core::{AABB, Hit, PrimitiveRef, QbvhNode, Ray, RayVisibility};
 use cycles_kernel::ray_triangle_intersect;
 

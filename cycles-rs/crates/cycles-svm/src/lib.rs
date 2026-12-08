@@ -434,7 +434,7 @@ impl SocketPool {
 /// A compiled SVM program: flat `Vec<u32>` bytecode plus a constant pool.
 ///
 /// Programs are immutable after compilation and safe to share across
-//! threads (`Sync`).
+/// threads (`Sync`).
 #[repr(C)]
 #[derive(Clone, Debug)]
 pub struct SvmProgram {

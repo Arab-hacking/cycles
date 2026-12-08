@@ -46,8 +46,8 @@ use cycles_core::{
 use cycles_math::Vec3A;
 
 /// Trait abstracting an acceleration structure. Object-safe so the
-//! wavefront integrator can hold `&dyn AccelStructure` and swap backends
-//! (software QBVH, Embree, OptiX, Vulkan RT) without recompiling.
+/// wavefront integrator can hold `&dyn AccelStructure` and swap backends
+/// (software QBVH, Embree, OptiX, Vulkan RT) without recompiling.
 pub trait AccelStructure {
     /// Intersect a ray with the acceleration structure, returning the
     /// closest hit within `[ray.tmin, ray.tmax]`.

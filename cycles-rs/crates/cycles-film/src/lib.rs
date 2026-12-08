@@ -53,7 +53,7 @@ pub enum Aov {
 /// A single film pixel: one `Vec3A` value per enabled AOV plus sample count.
 ///
 /// `#[repr(C, align(16))]`, `bytemuck::Pod` — uploadable straight to a GPU
-//! denoiser or display buffer.
+/// denoiser or display buffer.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct FilmPixel {
@@ -89,7 +89,7 @@ impl Default for FilmPixel {
 ///
 /// Buffers are owned by `Film` and can be borrowed as `&[FilmPixel]` for
 /// the denoiser or display — matching Cycles' film-pass model without
-//! global mutable state.
+/// global mutable state.
 pub struct Film {
     pub width: u32,
     pub height: u32,
@@ -244,7 +244,7 @@ impl Default for Film {
 /// Blackman-Harris filter weight for a 1D offset `x` in [-1, 1].
 ///
 /// Mirrors Cycles' `filter_filter` / Blackman-Harris used in
-//! `src/kernel/film/filter.h`. The 2D weight is `w(x) * w(y)`.
+/// `src/kernel/film/filter.h`. The 2D weight is `w(x) * w(y)`.
 #[inline(always)]
 pub fn blackman_harris_1d(x: f32) -> f32 {
     let x = x.abs();

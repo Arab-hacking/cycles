@@ -11,6 +11,7 @@
 /// stages without pointer chasing.
 
 use crate::{CLOSURE_WEIGHT_CUTOFF, Hit, MAX_CLOSURES, Mat4, Quat, RayVisibility, Vec3A};
+
 use bytemuck::{Pod, Zeroable};
 
 /// A single BSDF/emission/volume closure accumulated during SVM execution.

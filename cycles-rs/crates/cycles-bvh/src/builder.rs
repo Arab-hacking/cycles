@@ -7,6 +7,7 @@
 use alloc::vec::Vec;
 
 use crate::{BVH, QbvhChild, QbvhNode, TriangleRef};
+
 use cycles_core::{AABB, PrimitiveRef, Vec3A};
 
 /// Build a QBVH from triangles and vertex positions.

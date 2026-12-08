@@ -12,6 +12,7 @@
 //! | `ccl_align(16)` Tangent/Bitangent storage | `OrthonormalBasis` is `#[repr(C, align(16))]` |
 
 use crate::Vec3A;
+
 use bytemuck::{Pod, Zeroable};
 
 /// An orthonormal basis `(n, u, v)` where `n` is the surface normal and

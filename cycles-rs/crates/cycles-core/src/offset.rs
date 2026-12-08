@@ -12,6 +12,7 @@
 //! direction — no branches, no epsilon tuning.
 
 use crate::{Ray, Vec3A};
+
 use bytemuck::{Pod, Zeroable};
 
 /// Integer scale factor for the offset, matching Cycles' `int_scale = 256`.

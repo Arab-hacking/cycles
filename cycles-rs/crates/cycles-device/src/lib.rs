@@ -293,9 +293,9 @@ pub struct OidnDevice(pub usize);
 pub struct OidnFilter(pub usize);
 
 /// OpenImageDenoise interface. The actual `libOpenImageDenoise.so` binding
-//! is intentionally left as a skeleton — Stage 5 wires the FFI here; the
-//! safe Rust wrapper guarantees buffer alignment (`bytemuck::Pod`) before
-//! any `unsafe` FFI call.
+/// is intentionally left as a skeleton — Stage 5 wires the FFI here; the
+/// safe Rust wrapper guarantees buffer alignment (`bytemuck::Pod`) before
+/// any `unsafe` FFI call.
 pub struct OidnDenoiser {
     pub device: OidnDevice,
     pub filter: OidnFilter,

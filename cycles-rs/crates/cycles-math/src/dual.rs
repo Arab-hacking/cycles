@@ -38,7 +38,7 @@ impl<T: Dual1Arithmetic> Dual1<T> {
     }
 
     /// Create a constant dual number (derivative `dx = 0`).
-    pub const val(x: T) -> Self {
+    pub const fn val(x: T) -> Self {
         Self { val: x, dx: T::zero() }
     }
 }
@@ -161,7 +161,7 @@ impl<T: Dual2Arithmetic> Dual2<T> {
     }
 
     /// Constant `(c, 0, 0)`.
-    pub const val(c: T) -> Self {
+    pub const fn val(c: T) -> Self {
         Self { val: c, dx: T::zero(), dy: T::zero() }
     }
 }

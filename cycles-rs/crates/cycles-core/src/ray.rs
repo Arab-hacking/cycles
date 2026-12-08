@@ -12,7 +12,9 @@
 //! | `differential_transfer_compact` | [`DifferentialRay::from_compact`] |
 
 use crate::{RayVisibility, Vec3A};
+
 use bytemuck::{Pod, Zeroable};
+
 use crate::basis::OrthonormalBasis;
 use crate::safe::safe_sqrt;
 
@@ -145,13 +147,13 @@ impl Ray {
 }
 
 /// Ray with differentials for cone / differential rendering.
-//! Cycles tracks `dP` (origin differential) and `dD` (direction
-//! differential) per ray so texture derivatives and compact-cone
-//! intersection can be computed at the hit point.
-//!
-//! The differentials are optional (`Option`) because primary rays and most
-//! shadow rays do not need them — storing `None` avoids the 48-byte payload
-//! when unused.
+/// Cycles tracks `dP` (origin differential) and `dD` (direction
+/// differential) per ray so texture derivatives and compact-cone
+/// intersection can be computed at the hit point.
+///
+/// The differentials are optional (`Option`) because primary rays and most
+/// shadow rays do not need them — storing `None` avoids the 48-byte payload
+/// when unused.
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct DifferentialRay {

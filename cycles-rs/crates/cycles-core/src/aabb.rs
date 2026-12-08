@@ -4,6 +4,7 @@
 //! as `Vec3A` min/max so each bound is a single 16-byte SIMD load.
 
 use crate::Vec3A;
+
 use bytemuck::{Pod, Zeroable};
 
 /// Axis-aligned bounding box, 16-byte aligned.

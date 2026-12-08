@@ -16,6 +16,7 @@
 //! is `Sync` and safe to share across rayon threads.
 
 use bytemuck::{Pod, Zeroable};
+
 use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A};
 
 /// Typed handles into the flat scene arrays (Cycles `MeshId`, `ShaderId`
