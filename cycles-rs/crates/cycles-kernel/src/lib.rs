@@ -31,9 +31,6 @@
 
 extern crate alloc;
 
-#[cfg(feature = "pod")]
-use bytemuck::{Pod, Zeroable};
-
 // Re-export the safe-math surface so `cycles-kernel` is a single import
 // point for kernel math on both CPU and GPU.
 pub use cycles_math::safe::{safe_acos, safe_asin, safe_divide, safe_pow, safe_sqrt};
@@ -215,7 +212,7 @@ pub fn ray_triangle_intersect(
 
     let mut u = dot3(c_e2_v0, ray_d);
     let mut v = dot3(c_e0_v1, ray_d);
-    let mut w = dot3(c_e1_v2, ray_d);
+    let w = dot3(c_e1_v2, ray_d);
 
     // Epsilon test: U, V, W must all be on the same side of zero (all
     // positive = front face, all negative = back face). Cycles' two-sided

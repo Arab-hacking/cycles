@@ -79,7 +79,7 @@ pub use shader_data::ShaderData;
 
 /// Type of a traced primitive, matching Cycles' `enum PrimitiveType`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
 pub enum PrimitiveType {
     PRIMITIVE_NONE = 0,
     PRIMITIVE_TRIANGLE = 1,
@@ -98,7 +98,7 @@ pub enum PrimitiveType {
 /// Visibility mask for ray-object intersection (mirrors Cycles'
 /// `path_ray_visibility` / object visibility flags).
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Zeroable)]
 pub enum RayVisibility {
     NONE = 0,
     CAMERA = 1 << 0,
@@ -120,7 +120,7 @@ pub const MAX_CLOSURES: usize = 64;
 /// (Cycles' `CLOSURE_WEIGHT_CUTOFF = 1e-5f`).
 pub const CLOSURE_WEIGHT_CUTOFF: f32 = 1e-5;
 
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 
 #[cfg(test)]
 mod tests {

@@ -17,7 +17,7 @@
 
 use bytemuck::{Pod, Zeroable};
 
-use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A};
+use crate::{Mat4, PrimitiveRef, QbvhNode, Vec3A, MAX_CLOSURES};
 
 /// Typed handles into the flat scene arrays (Cycles `MeshId`, `ShaderId`
 /// style). Using `u32` keeps indices 4 bytes and matches GPU buffer

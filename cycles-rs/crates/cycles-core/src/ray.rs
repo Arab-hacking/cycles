@@ -11,7 +11,7 @@
 //! | `differential_transfer(Igehy 1999)` | [`DifferentialRay`] + [`ray_differential_transfer`] |
 //! | `differential_transfer_compact` | [`DifferentialRay::from_compact`] |
 
-use crate::{RayVisibility, Vec3A};
+use crate::Vec3A;
 
 use bytemuck::{Pod, Zeroable};
 

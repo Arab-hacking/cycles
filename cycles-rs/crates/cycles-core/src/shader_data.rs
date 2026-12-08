@@ -10,7 +10,7 @@
 //! `ShaderData` fits comfortably in L1 and can be copied between wavefront
 //! stages without pointer chasing.
 
-use crate::{Hit, Mat4, Quat, RayVisibility, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
+use crate::{Hit, Mat4, Vec3A, CLOSURE_WEIGHT_CUTOFF, MAX_CLOSURES};
 
 use bytemuck::Zeroable;
 

@@ -13,8 +13,6 @@
 
 use crate::{Ray, Vec3A};
 
-use bytemuck::{Pod, Zeroable};
-
 /// Integer scale factor for the offset, matching Cycles' `int_scale = 256`.
 const INT_SCALE: f32 = 256.0;
 /// Float scale fallback near the origin, matching Cycles' `float_scale = 1/65536`.
