@@ -54,6 +54,7 @@ impl OrthonormalBasis {
     ///
     /// No branches: the perpendicular axis is chosen arithmetically, so the
     /// function is SIMD-friendly and has no data-dependent control flow.
+    #[must_use]
     #[inline(always)]
     pub fn from_normal(n: Vec3A) -> Self {
         let (u, v) = make_orthonormals(n);
@@ -63,6 +64,7 @@ impl OrthonormalBasis {
     /// Transform a local-space direction `local` (components in the
     /// `(u, v, n)` tangent frame) into world space:
     /// `world = local.x * u + local.y * v + local.z * n`.
+    #[must_use]
     #[inline(always)]
     pub fn local_to_world(&self, local: Vec3A) -> Vec3A {
         self.u * local.x + self.v * local.y + self.n * local.z
@@ -70,6 +72,7 @@ impl OrthonormalBasis {
 
     /// Transform a world-space direction into the local tangent frame:
     /// `local = (dot(w, u), dot(w, v), dot(w, n))`.
+    #[must_use]
     #[inline(always)]
     pub fn world_to_local(&self, world: Vec3A) -> Vec3A {
         Vec3A::new(world.dot(self.u), world.dot(self.v), world.dot(self.n))
@@ -90,6 +93,7 @@ impl OrthonormalBasis {
 ///
 /// When `|n|` is degenerate (near zero) the result is an arbitrary valid
 /// basis; callers should ensure `n` is normalized first.
+#[must_use]
 #[inline(always)]
 pub fn make_orthonormals(n: Vec3A) -> (Vec3A, Vec3A) {
     // Duff axis: perpendicular to n for any n, zero only when

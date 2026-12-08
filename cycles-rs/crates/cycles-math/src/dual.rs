@@ -50,11 +50,17 @@ impl<T: Dual1Arithmetic> Dual1<T> {
 
 /// Arithmetic traits for dual-number value types.
 pub trait Dual1Arithmetic: Copy {
+    #[must_use]
     fn zero() -> Self;
+    #[must_use]
     fn one() -> Self;
+    #[must_use]
     fn add(self, other: Self) -> Self;
+    #[must_use]
     fn sub(self, other: Self) -> Self;
+    #[must_use]
     fn mul(self, other: Self) -> Self;
+    #[must_use]
     fn div(self, other: Self) -> Self;
 }
 
@@ -204,11 +210,17 @@ impl<T: Dual2Arithmetic> Dual2<T> {
 }
 
 pub trait Dual2Arithmetic: Copy {
+    #[must_use]
     fn zero() -> Self;
+    #[must_use]
     fn one() -> Self;
+    #[must_use]
     fn add(self, other: Self) -> Self;
+    #[must_use]
     fn sub(self, other: Self) -> Self;
+    #[must_use]
     fn mul(self, other: Self) -> Self;
+    #[must_use]
     fn div(self, other: Self) -> Self;
 }
 
