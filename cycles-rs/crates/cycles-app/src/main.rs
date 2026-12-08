@@ -11,13 +11,10 @@
 //! Writes `cornell_box.ppm` in the working directory.
 
 use cycles_bvh::BVH;
-use cycles_core::{
-    build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray, RayVisibility,
-};
+use cycles_core::{build_globals, KernelCamera, KernelGlobals, Light, PrimitiveRef, Ray};
 use cycles_film::Film;
 use cycles_integrator::{
-    IntersectClosest, PathRayFlag, PathState, PathStateBuffer, ShadeSurface, StageContext,
-    WavefrontIntegrator,
+    IntersectClosest, PathState, PathStateBuffer, ShadeSurface, StageContext, WavefrontIntegrator,
 };
 use cycles_kernel::ray_triangle_intersect;
 use cycles_math::Vec3A;
@@ -140,17 +137,7 @@ fn main() {
                     let ndc_y = 1.0 - (py / image_h as f32) * 2.0;
                     let dir = Vec3A::new(ndc_x, ndc_y, -1.0).normalize();
                     let ray = Ray::new(camera.position, dir, 0.001, f32::MAX, 0.0);
-                    buffer.push(PathState {
-                        ray,
-                        throughput: Vec3A::ONE,
-                        rng_state: 0,
-                        bounce: 0,
-                        visibility: RayVisibility::CAMERA,
-                        path_flags: PathRayFlag::NONE,
-                        mis_weight: 1.0,
-                        active: true,
-                        _pad: [0; 3],
-                    });
+                    buffer.push(PathState::new(ray));
                 }
             }
         }

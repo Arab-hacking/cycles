@@ -276,6 +276,17 @@ pub struct PathStateFieldsMut<'a> {
     pub active: &'a mut bool,
 }
 
+impl PathState {
+    /// Create an active path using the given ray and default state values.
+    #[must_use]
+    pub fn new(ray: Ray) -> Self {
+        Self {
+            ray,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for PathState {
     fn default() -> Self {
         Self {
