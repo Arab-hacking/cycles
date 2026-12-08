@@ -194,7 +194,6 @@ mod tests {
     fn child_dequantize_roundtrip() {
         let scene_min = Vec3A::new(-10.0, -10.0, -10.0);
         let scene_max = Vec3A::new(10.0, 10.0, 10.0);
-        let node = QbvhNode::EMPTY;
         // Build a child with known bounds manually.
         let mut child = QbvhChild::EMPTY;
         child.min_x = 0;

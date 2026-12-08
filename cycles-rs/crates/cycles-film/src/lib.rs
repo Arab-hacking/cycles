@@ -338,22 +338,22 @@ mod tests {
     #[test]
     fn film_compute_average_on_commit() {
         let mut film = Film::new(1, 1, false);
-        film.add_sample(
+        assert!(film.add_sample(
             0,
             0,
             Vec3A::new(1.0, 2.0, 3.0),
             Vec3A::ZERO,
             Vec3A::ZERO,
             0.0,
-        );
-        film.add_sample(
+        ));
+        assert!(film.add_sample(
             0,
             0,
             Vec3A::new(3.0, 2.0, 1.0),
             Vec3A::ZERO,
             Vec3A::ZERO,
             0.0,
-        );
+        ));
         film.commit();
         let p = film.pixel(0, 0).unwrap();
         assert!((p.combined - Vec3A::new(2.0, 2.0, 2.0)).length() < f32::EPSILON);
@@ -363,7 +363,7 @@ mod tests {
     #[test]
     fn film_clear_resets() {
         let mut film = Film::new(2, 2, true);
-        film.add_sample(0, 0, Vec3A::ONE, Vec3A::ONE, Vec3A::ONE, 1.0);
+        assert!(film.add_sample(0, 0, Vec3A::ONE, Vec3A::ONE, Vec3A::ONE, 1.0));
         film.commit();
         film.clear();
         assert_eq!(film.pixels[0].sample_count, 0);

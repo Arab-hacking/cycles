@@ -382,7 +382,7 @@ mod tests {
         assert_eq!(g.lights[0].power, 100.0);
         assert_eq!(g.svm_bytecode, &bytes);
         assert!(g.triangle(0).is_some());
-        assert_eq!(g.triangle(1), None); // bounds-checked
+        assert!(g.triangle(1).is_none()); // bounds-checked
     }
 
     #[test]

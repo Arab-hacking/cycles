@@ -739,7 +739,7 @@ mod tests {
         let mut s = SobolSampler::new(10, 20);
         for _ in 0..100 {
             let v = s.next_1d();
-            assert!(v >= 0.0 && v < 1.0);
+            assert!((0.0..1.0).contains(&v));
             s.advance_dimension();
         }
     }
