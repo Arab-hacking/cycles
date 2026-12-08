@@ -61,7 +61,7 @@ use cycles_math::Vec3A;
 ///   7..00  operand C
 /// ```
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct SvmInstruction(
     /// Packed opcode and operand bytes.
     pub u32,
@@ -1064,7 +1064,7 @@ mod tests {
 
     #[test]
     fn pool_total_emission_placeholder() {
-        let mut pool = ClosurePool::new();
+        let pool = ClosurePool::new();
         assert_eq!(pool.total_emission(), Vec3A::ZERO);
     }
 

@@ -282,7 +282,7 @@ mod tests {
     fn build_empty() {
         let bvh = build(&[], &[], 4);
         assert_eq!(bvh.nodes.len(), 0);
-        assert_eq!(bvh.bounds(), AABB::EMPTY);
+        assert_eq!(bvh.bounds, AABB::EMPTY);
     }
 
     #[test]
@@ -321,7 +321,7 @@ mod tests {
         let bvh = build(&triangles, &vertices, 4);
         assert!(bvh.node_count() > 0);
         assert_eq!(bvh.primitive_count(), 64);
-        assert!(bvh.bounds().is_valid());
+        assert!(bvh.bounds.is_valid());
     }
 
     #[test]

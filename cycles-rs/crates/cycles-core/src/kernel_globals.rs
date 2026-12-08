@@ -359,13 +359,18 @@ mod tests {
         let cam = KernelCamera::default();
         let bytes: [u32; 4] = [1, 2, 3, 4];
         let transforms: [Mat4; 1] = [Mat4::IDENTITY];
+        let triangles = [tri];
+        let vertices = [vert];
+        let qnodes = [qnode];
+        let primitives = [prim];
+        let lights = [light];
 
         let g = build_globals(
-            &[tri],
-            &[vert],
-            &[qnode],
-            &[prim],
-            &[light],
+            &triangles,
+            &vertices,
+            &qnodes,
+            &primitives,
+            &lights,
             &[],
             &cam,
             &bytes,

@@ -142,10 +142,10 @@ mod tests {
     fn compile_empty_scene() {
         let mut scene = Scene::new();
         let g = scene.compile();
-        assert!(scene.is_compiled());
         assert_eq!(g.triangles.len(), 0);
         assert_eq!(g.vertices.len(), 0);
         assert_eq!(g.light_count(), 0);
+        assert!(scene.is_compiled());
     }
 
     #[test]
