@@ -273,6 +273,8 @@ fn quantize_aabb(
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
     use super::*;
     use cycles_core::Ray;
 

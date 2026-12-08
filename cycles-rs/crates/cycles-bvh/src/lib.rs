@@ -139,6 +139,8 @@ impl AccelStructure for BVH<'_> {
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
     use super::*;
 
     #[test]
