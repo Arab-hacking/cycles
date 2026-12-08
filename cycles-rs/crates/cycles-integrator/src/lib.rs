@@ -37,7 +37,7 @@
 
 extern crate alloc;
 
-use alloc::vec::Vec;
+use alloc::{boxed::Box, vec::Vec};
 
 use cycles_bvh::AccelStructure;
 use cycles_core::{

@@ -21,8 +21,11 @@ use alloc::vec::Vec;
 /// A host-side mesh before compilation to device buffers.
 #[derive(Clone, Debug)]
 pub struct Mesh {
+    /// Mesh name for scene identification.
     pub name: String,
+    /// Vertex positions in the mesh's local coordinate system.
     pub vertex_positions: Vec<cycles_math::Vec3A>,
+    /// Triangle indices into `vertex_positions`.
     pub triangle_indices: Vec<[u32; 3]>,
 }
 
@@ -30,8 +33,11 @@ pub struct Mesh {
 /// compiled device buffers after `compile()` is called.
 #[derive(Clone, Debug)]
 pub struct Scene {
+    /// Meshes included in the scene.
     pub meshes: Vec<Mesh>,
+    /// Lights that illuminate the scene.
     pub lights: Vec<cycles_core::Light>,
+    /// Camera parameters used to render the scene.
     pub camera: cycles_core::KernelCamera,
     // ---- compiled device buffers (owned, borrowed by KernelGlobals) ----
     compiled_vertices: Vec<cycles_core::Vertex>,
@@ -42,6 +48,8 @@ pub struct Scene {
 }
 
 impl Scene {
+    /// Create an empty scene with the default camera.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             meshes: Vec::new(),
@@ -57,6 +65,7 @@ impl Scene {
 
     /// Compile the scene into flat device buffers (owned here) and build a
     /// `KernelGlobals` borrowing them with the lifetime of `&self`.
+    #[must_use]
     pub fn compile(&mut self) -> cycles_core::KernelGlobals<'_> {
         let mut vertices: Vec<cycles_core::Vertex> = Vec::new();
         let mut triangles: Vec<cycles_core::Triangle> = Vec::new();
@@ -110,6 +119,8 @@ impl Scene {
         )
     }
 
+    /// Whether this scene has been compiled into flat buffers.
+    #[must_use]
     pub fn is_compiled(&self) -> bool {
         self.compiled
     }
